@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073b37">
+  <meta name="description" content="Chemical Project · Mixture screening, chemical reference, and pairwise compatibility.">
+  <title>پروژهٔ شیمی · میز کار ایمنی مواد</title>
+  
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./screen.js"></script>
+  <script defer src="./data.js"></script>
+  <script defer src="./pubchem.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#builder" data-t="skip"></a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">⚗</span><span data-t="brand"></span></a>
+    <nav aria-label="Navigation" id="nav">
+      <a href="#builder" data-t="navMix"></a>
+      <a href="#sds" data-t="navSds"></a>
+      <a href="#pairs" data-t="navPairs"></a>
+    </nav>
+    <button id="language" type="button" class="button quiet lang" lang="en">English</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <span class="hero-tag"><span class="dot"></span><span data-t="heroTag"></span></span>
+      <h1 id="hero-title" data-t="heroTitle"></h1>
+      <p data-t="heroText"></p>
+      <a class="button hero-button" href="#builder" data-t="heroAction"></a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+      <div class="vial vial-small"><i></i></div><div class="vial vial-large"><i></i></div>
+      <span class="lab-chip chip-one" dir="ltr">CAS</span><span class="lab-chip chip-two" dir="ltr">SDS</span>
+    </div>
+  </section>
+
+  <div class="workspace" id="builder">
+    <section class="panel builder" aria-labelledby="mix-title">
+      <div class="panel-heading">
+        <div><h2 id="mix-title" data-t="mixTitle"></h2><p class="muted" data-t="mixIntro"></p></div>
+        <button class="button quiet" id="example" type="button" data-t="example"></button>
+      </div>
+      <div id="quick" class="quick"></div>
+      <form id="mixture" novalidate>
+        <div id="rows" class="ingredients"></div>
+        <button class="button add" id="add" type="button">＋ <span data-t="add"></span></button>
+        <div id="total-box" class="total-box">
+          <div><strong data-t="total"></strong><output id="total" aria-live="polite"></output></div>
+          <progress id="progress" max="100" value="0"></progress>
+          <p id="balance" class="muted"></p>
+        </div>
+        <details class="calc-options" id="calc-options">
+          <summary data-t="calcOptions"></summary>
+          <p class="muted" data-t="calcExplain"></p>
+          <div id="classifications"></div>
+          <label class="check"><input type="checkbox" id="additive"><span data-t="confirm"></span></label>
+        </details>
+        <div class="actions"><button class="button primary" type="submit" data-t="screen"></button><button id="reset" class="button quiet" type="button" data-t="reset"></button></div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section class="panel results" aria-labelledby="report-title">
+      <div class="panel-heading"><div><h2 id="report-title" tabindex="-1" data-t="report"></h2><p class="muted" data-t="reportCaption"></p></div><span id="report-status" class="badge neutral"></span></div>
+      <div id="report" aria-live="polite"></div>
+      <p class="note" data-t="scope"></p>
+    </section>
+  </div>
+
+  <section id="sds" class="panel reference" aria-labelledby="sds-title">
+    <div class="panel-heading"><div><h2 id="sds-title" tabindex="-1" data-t="sdsTitle"></h2><p class="muted" data-t="sdsIntro"></p></div><button class="button quiet" id="lookup" type="button" data-t="lookup"></button></div>
+    <div id="sds-workspace"></div>
+  </section>
+
+  <section id="pairs" class="panel compatibility" aria-labelledby="pairs-title">
+    <div class="panel-heading"><div><h2 id="pairs-title" data-t="pairTitle"></h2><p class="muted" data-t="pairIntro"></p></div><a class="button quiet" href="https://cameochemicals.noaa.gov/" rel="external">NOAA CAMEO</a></div>
+    <div id="pair-results"></div>
+  </section>
+</main>
+<footer><div class="wrap foot"><strong data-t="brand"></strong><div><a href="https://pubchem.ncbi.nlm.nih.gov/docs/data-sources">PubChem</a><a href="https://eur-lex.europa.eu/eli/reg/2020/878/oj" data-t="sdsRules"></a><a href="https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A02008R1272-20260701">EU CLP</a></div></div></footer>
+
+<dialog id="picker" aria-labelledby="picker-title">
+  <div class="dialog-head"><h2 id="picker-title" data-t="pickerTitle"></h2><button id="close-picker" type="button" class="button icon">×</button></div>
+  <form id="search-form">
+    <label for="query" data-t="searchLabel"></label>
+    <div class="search-line"><input id="query" type="search" dir="auto" autocomplete="off" maxlength="120" required><button class="button primary" type="submit" data-t="search"></button></div>
+  </form>
+  <div id="search-output" aria-live="polite"></div>
+  <details class="manual">
+    <summary data-t="manual"></summary>
+    <form id="manual-form" class="manual-form">
+      <label><span data-t="chemicalName"></span><input id="manual-name" maxlength="120" dir="auto" required></label>
+      <label><span data-t="supplierUrl"></span><input id="manual-url" type="url" dir="ltr" placeholder="https://"></label>
+      <button class="button quiet" type="submit" data-t="addManual"></button>
+      <p id="manual-error" class="error" role="alert" hidden></p>
+    </form>
+  </details>
+</dialog>
+</body>
+</html>
