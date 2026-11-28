@@ -167,14 +167,37 @@ summary { font-weight: 740; }
 .ghs-icons { display: flex; flex-wrap: wrap; gap: .3rem; }
 .ghs-icons img { width: 43px; height: 43px; }
 .translation { background: #edf7ef; border-radius: 6px; padding: .2rem .35rem; color: #2f5c49; font-size: .87rem; }
+.sds-product, .exposure-block { background: var(--white); border: 1px solid var(--line); border-radius: 10px; margin-block: .65rem; padding: .7rem; }
+.sds-product > summary, .exposure-disclosure > summary { font-weight: 750; color: var(--ink); }
+.sds-product-summary { display: grid; gap: .15rem; font-size: .9rem; }
+.sds-product-summary:not(:empty) { margin-block-start: .4rem; }
+.sds-product-form { display: grid; gap: .65rem; margin-block-start: .55rem; }
+.sds-product-form p, .exposure-block > p { font-size: .9rem; }
+.sds-product-form .actions { flex-wrap: wrap; }
+.sds-product-form .actions > button { flex: 0 1 auto; }
+.sds-product-form [role="status"]:empty { display: none; }
+.sds-product-fields { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.sds-product-fields label { display: grid; gap: .2rem; font-size: .9rem; font-weight: 650; }
+.sds-product-fields label:last-child { grid-column: 1 / -1; }
+.exposure-block h4 { margin: 0 0 .25rem; }
+.exposure-list { margin: .55rem 0 0; padding: 0; list-style: none; display: grid; gap: .45rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.exposure-value { min-width: 0; border: 1px solid var(--line); border-inline-start: 3px solid #80ac96; border-radius: 8px; padding: .45rem .6rem; background: #f8fbf8; }
+.exposure-value .muted, .exposure-label { font-size: .82rem; }
+.exposure-authority { font-size: .9rem; font-weight: 730; }
+.exposure-amount { margin-block: .1rem; font-size: 1.03rem; font-weight: 750; }
+.exposure-value a { display: inline-block; font-size: .86rem; }
+.exposure-disclosure > p { margin-block-start: .4rem; }
+.sds-more > .annotation { margin-inline: .4rem; }
 .pairs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-block-start: .7rem; }
 .pair-card { min-width: 0; overflow-wrap: anywhere; padding: .8rem; background: #f7faf8; border: 1px solid var(--line); border-radius: 11px; }
 .pair-card h3 { margin-block: .43rem .23rem; }
 .pair-card p { font-size: .91rem; }
 .pair-card.incompatible { background: #fff4ef; border-color: #efcec4; }
 .pair-card.incompatible .badge { background: #fae1da; color: var(--red); }
-.pair-card.limited { background: #f1f8ed; border-color: #d2e8cd; }
-.pair-card.limited .badge { background: #dfefd9; color: #355e31; }
+.pair-card.reactive { background: #fff8e9; border-color: #efd9ab; }
+.pair-card.reactive .badge { background: #f6e8bf; color: #74480c; }
+.pair-card.miscible .badge, .pair-card.soluble .badge { background: #e8eff7; color: #304b63; }
+.pair-card.unresolved .badge { background: #eef0ef; color: #525b57; }
 footer { margin-top: 1.6rem; padding: 1.2rem 0; border-top: 1px solid var(--line); background: #e9f2eb; }
 .foot, .foot > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .55rem 1rem; }
 .foot a { font-size: .9rem; }
@@ -218,3 +241,18 @@ dialog::backdrop { background: #092a24a3; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+.amount-problem { grid-column: 2 / -1; margin-block: 0 .2rem; font-size: .84rem; }
+.percent-field input[aria-invalid="true"] { border-color: var(--red); background: #fff7f5; }
+.classification-row .rule-control { grid-column: 1 / -1; }
+div.rule-control { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .3rem .75rem; border-radius: 7px; padding: .42rem .55rem; background: #fff5e4; color: var(--amber); }
+.rule-control strong { font-size: .86rem; }
+.report-date, .record-note, #record-status { margin-block-start: .5rem; font-size: .85rem; }
+#record-status:empty { display: none; }
+.scope-note strong { display: block; margin-block-end: .2rem; }
+.report-pairs { display: grid; gap: .3rem; margin-block: .7rem; }
+.report-pairs:empty { display: none; }
+.report-pairs a { font-size: .87rem; font-weight: 720; }
+.report-pairs .pair-flag { color: var(--red); }
+.record-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-start: .75rem; }
+.record-actions .button:disabled { opacity: .55; cursor: default; }

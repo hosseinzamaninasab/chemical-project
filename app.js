@@ -14,6 +14,7 @@ let sectionRun = 0;
 let searchRun = 0;
 let pickerTarget;
 let searchState = {};
+let recordNotice = '';
 
 const colors = ['#15917a', '#77ac37', '#8572bb', '#3582a3', '#d68c31', '#ba6073'];
 const langIndex = () => Number(locale === 'fa');
@@ -21,7 +22,11 @@ const t = (key, values = {}) => ui[key][langIndex()].replace(/\{(\w+)\}/g, (_, n
 const localName = item => (locale === 'fa' && item.fa) || item.name;
 const number = value => new Intl.NumberFormat(locale, {maximumFractionDigits: 3}).format(value);
 const percent = units => new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 3}).format(units / 100000);
-const same = (a, b) => a.cid && b.cid ? a.cid === b.cid : a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+const same = (a, b) => {
+  if (a.cid && b.cid) return a.cid === b.cid;
+  if (a.cas && b.cas) return a.cas === b.cas;
+  return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+};
 
 function node(tag, text = '', className = '') {
   const item = document.createElement(tag);
@@ -67,6 +72,8 @@ function renderLanguage() {
   updateComposition();
   renderReference();
   renderPairs();
+  renderPairSummary();
+  renderRecordNotice();
   if ($('picker').open) renderSearch();
 }
 
@@ -83,7 +90,7 @@ function addChemical(item, target = null) {
     return false;
   }
   const row = rows.find(row => row.id === target);
-  const classification = {chemical: item, skin: item.skin ?? '?', eye: item.eye ?? '?'};
+  const classification = {chemical: item, skin: item.skin ?? '?', eye: item.eye ?? '?', rule: '?'};
   if (row) Object.assign(row, classification);
   else rows.push({id: ++nextRow, amount: '', ...classification});
   refreshMixture();
@@ -98,6 +105,7 @@ function refreshMixture() {
   updateComposition();
   renderReference();
   renderPairs();
+  renderPairSummary();
 }
 
 function ingredientIdentity(chemical) {
@@ -120,12 +128,20 @@ function renderRows() {
     const field = node('input');
     field.inputMode = 'decimal';
     field.autocomplete = 'off';
-    field.maxLength = 7;
-    field.placeholder = '0';
+    field.maxLength = 32;
+    field.placeholder = locale === 'fa' ? 'مثال: ۲۵' : 'e.g. 25';
     field.dir = 'ltr';
     field.value = row.amount;
     field.setAttribute('aria-label', `${t('weight')} · ${localName(chemical)}`);
-    field.addEventListener('input', () => { row.amount = field.value; clearReview(); });
+    const problem = node('span', '', 'amount-problem error');
+    problem.id = `amount-error-${id}`;
+    problem.hidden = true;
+    field.setAttribute('aria-describedby', problem.id);
+    field.addEventListener('input', () => {
+      row.amount = field.value;
+      row.touched = true;
+      invalidateReview();
+    });
     label.append(field);
     const references = node('div', '', 'row-links');
     references.append(
@@ -140,7 +156,7 @@ function renderRows() {
       ($('rows').children[index]?.querySelector('input') || $('add')).focus();
     });
     remove.setAttribute('aria-label', t('remove', {name: localName(chemical)}));
-    item.append(color, ingredientIdentity(chemical), label, remove, references);
+    item.append(color, ingredientIdentity(chemical), label, remove, references, problem);
     return item;
   }));
 
@@ -157,13 +173,32 @@ function renderRows() {
       select.addEventListener('change', () => {
         row[endpoint] = select.value;
         if (endpoint === 'skin') group.querySelectorAll('select')[1].disabled = row.skin === 'H314';
-        $('additive').checked = false;
-        clearReview();
+        invalidateReview();
       });
       label.append(select);
       return label;
     };
     group.append(node('strong', localName(row.chemical)), createField('skin', ['H314','H315']), createField('eye', ['H318','H319']));
+    const limit = knownLimit(row.chemical);
+    const rule = node('label', t('ruleLabel'), 'rule-control');
+    if (limit) {
+      const details = node('div', '', 'rule-control');
+      details.append(node('strong', t('ruleKnown')), link(t('clpSource'), limit.source));
+      group.append(details);
+    } else {
+      const select = node('select');
+      select.setAttribute('aria-label', `${t('ruleLabel')} · ${localName(row.chemical)}`);
+      for (const [value, title] of [['?', 'unknown'], ['generic', 'ruleGeneric'], ['specific', 'ruleSpecific']]) {
+        select.add(new Option(t(title), value));
+      }
+      select.value = row.rule;
+      select.addEventListener('change', () => {
+        row.rule = select.value;
+        invalidateReview();
+      });
+      rule.append(select);
+      group.append(rule);
+    }
     return group;
   }));
   if (!rows.length) $('classifications').append(node('p', t('noIngredients'), 'muted'));
@@ -181,25 +216,46 @@ function clearReview() {
   updateComposition();
 }
 
+function invalidateReview() {
+  $('additive').checked = false;
+  clearReview();
+}
+
 function liveRows() {
-  return rows.map(row => ({...row, units: percentageUnits(row.amount)}));
+  return rows.map(row => {
+    const value = percentageUnits(row.amount);
+    const valid = Number.isInteger(value) && value > 0 && value < 100000;
+    return {...row, units: valid ? value : null};
+  });
 }
 
 function updateComposition() {
   const ingredients = liveRows();
-  const total = ingredients.reduce((sum, item) => sum + (Number.isFinite(item.units) ? item.units : 0), 0);
-  $('total').textContent = `${percent(total)} / ${percent(100000)}`;
-  $('total-box').classList.toggle('over', total > 100000);
+  for (const {id, amount, units, touched} of ingredients) {
+    const problem = $(`amount-error-${id}`);
+    const field = problem.parentNode.querySelector('input');
+    const invalid = touched && units === null;
+    field.setAttribute('aria-invalid', String(Boolean(invalid)));
+    problem.hidden = !invalid;
+    problem.textContent = invalid ? t(amount.trim() ? 'invalidAmount' : 'missingAmount') : '';
+  }
+  const incomplete = ingredients.some(item => item.units === null);
+  const total = ingredients.reduce((sum, item) => sum + (item.units ?? 0), 0);
+  $('total').textContent = incomplete ? `— / ${percent(100000)}` : `${percent(total)} / ${percent(100000)}`;
+  $('total-box').classList.toggle('over', !incomplete && total > 100000);
+  $('progress').hidden = incomplete;
   $('progress').value = Math.min(total, 100000) / 1000;
-  $('balance').textContent = total === 100000 ? t('complete') : t(total > 100000 ? 'excess' : 'remaining', {value: percent(Math.abs(100000 - total))});
+  $('balance').textContent = incomplete ? t('pendingTotal') : total === 100000 ? t('complete') :
+    t(total > 100000 ? 'excess' : 'remaining', {value: percent(Math.abs(100000 - total))});
   showError(errorKey);
   renderReport(ingredients);
 }
 
 function renderChart(ingredients) {
   const card = node('div', '', 'chart-card');
-  const values = ingredients.map(item => Number.isFinite(item.units) ? item.units : 0);
-  const sum = values.reduce((a, b) => a + b, 0);
+  const values = ingredients.map(item => item.units);
+  const incomplete = values.includes(null);
+  const sum = values.reduce((a, b) => a + (b ?? 0), 0);
   const base = Math.max(sum, 100000);
   let start = 0;
   const sectors = values.flatMap((value, index) => {
@@ -212,10 +268,10 @@ function renderChart(ingredients) {
   sectors.push(`#dbe8e1 ${Math.min(start, 100)}% 100%`);
   const ring = node('div', '', 'chart-ring');
   ring.style.setProperty('--segments', `conic-gradient(${sectors.join(',')})`);
-  if (!sum) ring.classList.add('ring-empty');
+  if (!sum || incomplete) ring.classList.add('ring-empty');
   ring.setAttribute('aria-hidden', 'true');
   const center = node('div', '', 'chart-center');
-  center.append(node('strong', percent(sum)), node('span', t('chart')));
+  center.append(node('strong', incomplete ? '—' : percent(sum)), node('span', t('chart')));
   ring.append(center);
   const details = node('div', '', 'chart-info');
   if (ingredients.length) {
@@ -224,7 +280,7 @@ function renderChart(ingredients) {
       const item = node('li');
       const swatch = node('span', '', 'swatch');
       swatch.style.background = colors[index % colors.length];
-      item.append(swatch, node('span', localName(chemical)), node('bdi', percent(values[index])));
+      item.append(swatch, node('span', localName(chemical)), node('bdi', values[index] === null ? '—' : percent(values[index])));
       list.append(item);
     });
     details.append(list);
@@ -235,10 +291,13 @@ function renderChart(ingredients) {
 
 function renderReport(ingredients) {
   $('report-status').textContent = t(report ? (report.result ? 'screened' : 'review') : 'awaiting');
+  $('save-record').disabled = !report;
+  $('export-record').disabled = !report;
   const output = $('report');
   output.replaceChildren(renderChart(ingredients));
   if (!report) return;
 
+  output.append(node('p', `${t('recordTime')} · ${reviewDate(report.reviewedAt)}`, 'muted report-date'));
   output.append(node('h3', t('section2'), 'block-title'));
   const result = report.result;
   if (result) {
@@ -251,7 +310,18 @@ function renderReport(ingredients) {
         node('p', t(endpoint + 'Formula', {raw: percent(result[raw]), weighted: number(result[weighted] / 1000)}), 'muted'));
       output.append(item);
     }
-  } else output.append(node('p', t(report.reason), 'finding'));
+    output.append(node('p', t('methodLimits'), 'muted report-date'), link(t('genericSource'), clpAnnexI));
+  } else {
+    output.append(node('p', t(report.reason), `finding ${report.blocked ? 'warning' : ''}`));
+    for (const row of report.blocked || []) {
+      const limit = knownLimit(row.chemical);
+      const card = node('div', '', 'finding warning');
+      card.append(node('strong', localName(row.chemical)));
+      if (limit?.note) card.append(node('p', t(limit.note)));
+      if (limit) card.append(link(t('clpSource'), limit.source));
+      output.append(card);
+    }
+  }
   output.append(node('h3', t('section3'), 'block-title'));
   for (const row of ingredients) {
     const item = node('div', '', 'report-ingredient');
@@ -260,6 +330,104 @@ function renderReport(ingredients) {
     item.lastChild.setAttribute('aria-label', t('openSds', {name: localName(row.chemical)}));
     output.append(item);
   }
+}
+
+function renderPairSummary() {
+  const pairs = pairFindings(rows.map(row => row.chemical));
+  const hazards = pairs.filter(pair => ['incompatible', 'reactive'].includes(pair.status)).length;
+  const unknown = pairs.filter(pair => pair.status === 'unresolved').length;
+  const container = $('report-pairs');
+  container.replaceChildren();
+  for (const [count, label] of [[hazards, 'pairFlags'], [unknown, 'pairPending']]) {
+    if (!count) continue;
+    const item = node('a', t(label, {count: number(count)}), label === 'pairFlags' ? 'pair-flag' : '');
+    item.href = '#pairs';
+    container.append(item);
+  }
+}
+
+function reviewDate(value) {
+  return new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(value));
+}
+
+function renderRecordNotice() {
+  $('record-status').textContent = recordNotice ? t(recordNotice) : '';
+  try { $('forget-record').hidden = !readSavedRecord(); }
+  catch { $('forget-record').hidden = true; }
+}
+
+function notifyRecord(key) {
+  recordNotice = key;
+  renderRecordNotice();
+}
+
+function restoreReport() {
+  let saved;
+  try { saved = readSavedRecord(); }
+  catch { notifyRecord('recordUnavailable'); return; }
+  if (!saved) {
+    notifyRecord('recordMissing');
+    return;
+  }
+  rows = saved.rows.map(row => ({...row, id: ++nextRow}));
+  for (const [key, product] of saved.products) {
+    if (product) sdsProducts.set(key, product);
+    else sdsProducts.delete(key);
+  }
+  $('additive').checked = false;
+  report = {...screenDecision(liveRows(), saved.review.confirmed), reviewedAt: saved.review.reviewedAt};
+  showError('');
+  renderLanguage();
+  notifyRecord('recordRestored');
+  $('report-title').focus();
+}
+
+function reportText() {
+  const ingredients = liveRows();
+  const out = [t('brand'), t('report'), `${t('recordTime')}: ${reviewDate(report.reviewedAt)} (${report.reviewedAt})`, '', t('section2')];
+  if (report.result) {
+    for (const [endpoint, raw, score] of [['skin', 'skinCorrosive', 'skinScore'], ['eye', 'eyeDamaging', 'eyeScore']]) {
+      const code = report.result[endpoint];
+      out.push(`${t(endpoint)}: ${code ? `${code} · ${hazards[code][langIndex()]}` : t('threshold')}`,
+        t(endpoint + 'Formula', {raw: percent(report.result[raw]), weighted: number(report.result[score] / 1000)}));
+    }
+    out.push(t('methodLimits'), `${t('genericSource')}: ${clpAnnexI}`);
+  } else {
+    out.push(t(report.reason));
+    for (const row of report.blocked || []) {
+      const limit = knownLimit(row.chemical);
+      out.push(localName(row.chemical));
+      if (limit?.note) out.push(t(limit.note));
+      if (limit) out.push(limit.source);
+    }
+  }
+  out.push('', t('section3'));
+  for (const {chemical, units, skin, eye, rule} of ingredients) {
+    out.push(`${localName(chemical)} · ${percent(units)}`);
+    if (chemical.cas) out.push(`CAS ${chemical.cas}`);
+    if (chemical.cid) out.push(`CID ${chemical.cid} · ${pubchemRecord(chemical.cid)}`);
+    const endpointLabel = code => code === '?' ? t('unknown') : code || t('unclassified');
+    out.push(`${t('skin')}: ${endpointLabel(skin)} · ${t('eye')}: ${skin === 'H314' ? 'H314' : endpointLabel(eye)}`);
+    out.push(`${t('ruleLabel')}: ${t(knownLimit(chemical) ? 'ruleKnown' : rule === 'generic' ? 'ruleGeneric' : rule === 'specific' ? 'ruleSpecific' : 'unknown')}`);
+    const product = sdsProducts.get(sdsProductKey(chemical));
+    if (product) {
+      for (const [field, label] of [['productName','recordProduct'], ['supplier','recordSupplier'], ['grade','recordGrade'], ['revision','recordRevision']]) {
+        if (product[field]) out.push(`${t(label)}: ${product[field]}`);
+      }
+      if (product.url) out.push(`SDS: ${product.url}`);
+    }
+    if (!product?.url) out.push(t('recordSourceMissing'));
+    if (chemical.source) out.push(`${t('supplier')}: ${chemical.source}`);
+    out.push('');
+  }
+  out.push(t('pairTitle'), t('pairScope'));
+  for (const {a, b, status, evidence} of pairFindings(ingredients.map(row => row.chemical))) {
+    out.push(`${localName(a)} + ${localName(b)} · ${t(status)}`);
+    out.push(evidence ? evidence.description[langIndex()] : t('unresolvedDetail'));
+    if (evidence) out.push(`${evidence.source}: ${evidence.url}`);
+  }
+  out.push('', t('notAssessedTitle'), t('notAssessed'));
+  return out.join('\n') + '\n';
 }
 
 function openReference(chemical, section = 1, move = false) {
@@ -320,29 +488,136 @@ function renderReference() {
   showSection(current, content, navigation);
 }
 
-function referenceLinks(chemical) {
+const sdsProducts = new Map();
+
+function sdsProductKey(chemical) {
+  return chemical.cid ? `cid:${chemical.cid}` : `name:${chemical.name.trim().toLowerCase()}`;
+}
+
+const sdsSupplierFields = [
+  ['productName', 'sdsProductName'],
+  ['supplier', 'sdsSupplier'],
+  ['grade', 'sdsProductId'],
+  ['revision', 'sdsRevision', 'date'],
+  ['url', 'sdsExactUrl', 'url']
+];
+
+function sdsProductEditor(chemical, onChange) {
+  const key = sdsProductKey(chemical);
+  const editor = node('details', '', 'sds-product');
+  const heading = node('summary', t('supplierRecord'));
+  const recordDetails = node('div', '', 'sds-product-summary');
+  const form = node('form', '', 'sds-product-form');
+  const fields = node('div', '', 'sds-product-fields');
+  const feedback = node('p', '', 'muted');
+  feedback.setAttribute('role', 'status');
+  const inputs = new Map();
+
+  for (const [field, label, type = 'text'] of sdsSupplierFields) {
+    const input = node('input');
+    input.type = type;
+    input.name = field;
+    input.dir = type === 'text' ? 'auto' : 'ltr';
+    input.maxLength = type === 'url' ? 2048 : 120;
+    const item = node('label', t(label));
+    item.append(input);
+    fields.append(item);
+    inputs.set(field, input);
+  }
+  const load = () => {
+    const stored = sdsProducts.get(key);
+    const enteredLink = chemical.cid ? '' : chemical.source || '';
+    for (const [field, input] of inputs) {
+      input.value = stored?.[field] || (field === 'url' ? enteredLink : '');
+      input.setCustomValidity('');
+    }
+    recordDetails.replaceChildren();
+    if (!stored) return;
+    for (const [field, label] of sdsSupplierFields) {
+      if (!stored[field]) continue;
+      const value = field === 'url' && httpsLink(stored.url)
+        ? link(t('exactSupplierSds'), httpsLink(stored.url))
+        : node('bdi', stored[field]);
+      const item = node('span', `${t(label)} · `);
+      item.append(value);
+      recordDetails.append(item);
+    }
+    if (sdsSupplierFields.some(([field]) => !stored[field])) {
+      recordDetails.append(node('span', t('sdsSupplierPartial'), 'muted'));
+    }
+  };
+  const remove = button(t('sdsRemoveSupplier'), 'button quiet', () => {
+    sdsProducts.delete(key);
+    load();
+    feedback.textContent = t('sdsSupplierRemoved');
+    onChange();
+    document.dispatchEvent(new CustomEvent('sds-product-change', {detail: {key}}));
+  });
+  const save = node('button', t('sdsSaveSupplier'), 'button primary');
+  save.type = 'submit';
+  const actions = node('div', '', 'actions');
+  actions.append(save, remove);
+  inputs.get('url').addEventListener('input', () => inputs.get('url').setCustomValidity(''));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const record = Object.fromEntries([...inputs].map(([key, input]) => [key, input.value.trim()]));
+    const url = httpsLink(record.url);
+    if (record.url && !url) {
+      const input = inputs.get('url');
+      input.setCustomValidity(t('badUrl'));
+      input.reportValidity();
+      return;
+    }
+    record.url = url;
+    if (Object.values(record).some(Boolean)) sdsProducts.set(key, record);
+    else sdsProducts.delete(key);
+    load();
+    feedback.textContent = t('sdsSupplierSaved');
+    onChange();
+    document.dispatchEvent(new CustomEvent('sds-product-change', {detail: {key}}));
+  });
+  form.append(node('p', t('supplierRecordHint'), 'muted'), fields, actions, feedback);
+  editor.append(heading, recordDetails, form);
+  load();
+  return editor;
+}
+
+function referenceLinks(chemical, section) {
   const links = node('div', '', 'links');
-  if (chemical.source) links.append(link(t('supplier'), chemical.source));
-  if (chemical.cid) links.append(link(t('originalRecord'), pubchemRecord(chemical.cid)),
-    link(t('lcss'), `${pubchemRecord(chemical.cid)}#datasheet=lcss`));
+  const exact = httpsLink(sdsProducts.get(sdsProductKey(chemical))?.url);
+  const supplierReference = httpsLink(chemical.source);
+  if (exact) links.append(link(t('exactSupplierSds'), exact));
+  if (supplierReference && supplierReference !== exact) {
+    links.append(link(t('supplier'), supplierReference));
+  }
+  if (chemical.cid) {
+    if (section?.[4]?.[0]) {
+      links.append(link(t('sdsFullSection'), pubchemRecord(chemical.cid, section[4][0])));
+    }
+    links.append(link(t('originalRecord'), pubchemRecord(chemical.cid)),
+      link(t('lcss'), `${pubchemRecord(chemical.cid)}#datasheet=lcss`));
+  }
   return links;
 }
 
 async function showSection(chemical, content, navigation) {
   const run = ++sectionRun;
-  const section = sdsSections[sectionIndex];
+  const index = sectionIndex;
+  const section = sdsSections[index];
   [...navigation.children].forEach((item, i) => {
-    if (i === sectionIndex) item.setAttribute('aria-current', 'true');
+    if (i === index) item.setAttribute('aria-current', 'true');
     else item.removeAttribute('aria-current');
   });
   const body = node('div', '', 'annotations');
   body.setAttribute('aria-live', 'polite');
-  const heading = node('h3', `${t('sectionSelect')} ${number(sectionIndex + 1)} · ${section[langIndex()]}`);
+  const heading = node('h3', `${t('sectionSelect')} ${number(index + 1)} · ${section[langIndex()]}`);
+  const links = referenceLinks(chemical, section);
+  const editor = sdsProductEditor(chemical, () => links.replaceChildren(...referenceLinks(chemical, section).childNodes));
   content.replaceChildren(ingredientIdentity(chemical), heading,
-    node('p', section[2 + langIndex()], 'muted'), referenceLinks(chemical),
-    node('p', t('referenceOnly'), 'note'), body);
+    node('p', section[2 + langIndex()], 'muted'), links,
+    node('p', t('referenceOnly'), 'note'), editor, body);
 
-  if (sectionIndex === 0 || sectionIndex === 2 || sectionIndex === 8) {
+  if (index === 0 || index === 2 || index === 8) {
     const properties = [chemical.formula && `${t('formula')} · ${chemical.formula}`, chemical.mw && `${t('mw')} · ${chemical.mw} g/mol`].filter(Boolean);
     if (properties.length) content.insertBefore(node('p', properties.join(' | '), 'muted property-line'), body);
   }
@@ -359,17 +634,142 @@ async function showSection(chemical, content, navigation) {
     notice.append(node('p', t(data.failed === section[4].length ? 'loadError' : 'partial')), button(t('retry'), 'button quiet', () => showSection(chemical, content, navigation)));
     body.append(notice);
   }
-  if (!data.groups.length) {
+  if (!data.groups.length && index !== 7) {
     if (!data.failed) body.append(node('p', t('noData'), 'empty-strip'));
     return;
   }
-  body.append(node('p', t('originalLanguage'), 'muted excerpt-note'));
-  const shown = data.groups.slice(0, 18);
-  shown.forEach((group, index) => body.append(annotationCard(group, chemical.cid, index === 0)));
-  body.append(node('p', t('displayRows'), 'muted excerpt-note'));
+  if (data.groups.length) body.append(node('p', t('originalLanguage'), 'muted excerpt-note'));
+  if (index === 7) {
+    renderExposure(body, data.groups, chemical.cid);
+    return;
+  }
+  const critical = [3, 4, 5, 9].includes(index);
+  const groups = index === 9
+    ? [...data.groups].sort((a, b) => Number(/incompatibilit/i.test(b.section)) - Number(/incompatibilit/i.test(a.section)))
+    : data.groups;
+  appendAnnotationGroups(body, groups, chemical.cid, critical, true);
+  if (!critical) body.append(node('p', t('displayRows'), 'muted excerpt-note'));
 }
 
-function annotationCard(group, cid, open) {
+function appendAnnotationGroups(body, groups, cid, full, openFirst = false) {
+  groups.slice(0, 18).forEach((group, index) => body.append(annotationCard(group, cid, openFirst && index === 0, full)));
+  if (groups.length <= 18) return;
+  const extra = node('details', '', 'annotation sds-more');
+  extra.append(node('summary', t('sdsMoreSources', {count: number(groups.length - 18)})));
+  extra.addEventListener('toggle', () => {
+    if (!extra.open || extra.childElementCount > 1) return;
+    extra.append(...groups.slice(18).map(group => annotationCard(group, cid, false, full)));
+  });
+  body.append(extra);
+}
+
+const exposureLimitHeads = new Set([
+  'Permissible Exposure Limit (PEL)', 'Recommended Exposure Limit (REL)', 'Occupational Exposure Limits (OEL)'
+]);
+
+function exposureAuthority(group, entry, value) {
+  const where = `${entry.label || ''} ${value}`;
+  if (/\bCAL[ /-]?OSHA\b/i.test(where)) return 'exposureCal';
+  if (/\bEU[ -]OEL\b/i.test(where)) return 'exposureEu';
+  if (/NIOSH|Occupational Safety and Health Administration/i.test(group.name)) {
+    if (group.section === 'Recommended Exposure Limit (REL)') return 'exposureRel';
+    if (group.section === 'Permissible Exposure Limit (PEL)') return 'exposurePel';
+  }
+  return 'exposureAuthorityUnknown';
+}
+
+function exposurePeriod(authority, entry, value) {
+  const raw = `${entry.label || ''} ${value}`;
+  if (/\b\d+(?:\.\d+)?[- ]?(?:hours?|hr|h|minutes?|min)\b/i.test(raw)) return '';
+  if (/\b(?:STEL|ceiling|C\s+\d|ST\s+\d)\b/i.test(raw)) {
+    return 'exposurePeriodMissing';
+  }
+  if (/\bTWA\b/i.test(raw)) {
+    if (authority === 'exposureRel') return 'exposureRelPeriod';
+    if (authority === 'exposurePel') return 'exposurePelPeriod';
+  }
+  return 'exposurePeriodMissing';
+}
+
+function renderExposure(body, groups, cid) {
+  const limits = node('section', '', 'exposure-block');
+  limits.append(node('h4', t('exposureLimits')), node('p', t('exposureLimitsIntro'), 'muted'));
+  const list = node('ul', '', 'exposure-list');
+  const incomplete = new Map();
+  const routine = [];
+  const emergency = [];
+  const remaining = [];
+
+  for (const group of groups) {
+    if (exposureLimitHeads.has(group.section)) {
+      for (const entry of group.entries) {
+        const source = group.url || pubchemRecord(cid, group.section);
+        for (const value of entry.text) {
+          if (!/\b(?:ppm|ppb)\b|[µμum]g\s*\/\s*m(?:\^?3\b|³)/i.test(value)) {
+            incomplete.set(source, group.name || group.section);
+            continue;
+          }
+          const row = node('li', '', 'exposure-value');
+          const authority = exposureAuthority(group, entry, value);
+          const valueText = node('p', value, 'exposure-amount');
+          valueText.dir = 'ltr';
+          valueText.lang = 'en';
+          row.append(node('p', t(authority), 'exposure-authority'), valueText);
+          if (entry.label) {
+            const limitType = node('p', entry.label, 'exposure-label');
+            limitType.dir = 'ltr';
+            limitType.lang = 'en';
+            row.append(limitType);
+          }
+          const period = exposurePeriod(authority, entry, value);
+          if (period) row.append(node('p', t(period), 'muted'));
+          row.append(link(group.name || group.section, source));
+          list.append(row);
+        }
+      }
+      continue;
+    }
+    if (group.section === 'Threshold Limit Values (TLV)') continue;
+    if (/emergency|IDLH|respirator recommendations|acute exposure guideline|protective action criteria/i.test(group.section) ||
+        /Emergency Response Guidebook/i.test(group.name) ||
+        group.entries.some(entry => /\b(?:firefighters?|fire-fighting|emergency|SCBA|IDLH)\b/i.test(`${entry.label || ''} ${entry.text.join(' ')}`))) {
+      emergency.push(group);
+    } else if (/personal protective equipment|prevention|engineering control/i.test(group.section)) {
+      routine.push(group);
+    } else {
+      remaining.push(group);
+    }
+  }
+
+  limits.append(list.children.length ? list : node('p', t('exposureNoLimits'), 'empty-strip'));
+  if (incomplete.size) {
+    const unresolved = node('div', '', 'note');
+    const sources = node('div', '', 'links');
+    for (const [url, label] of incomplete) sources.append(link(label, url));
+    unresolved.append(node('p', t('exposureUnclearLimits')), sources);
+    limits.append(unresolved);
+  }
+  body.append(limits);
+
+  const ppe = node('section', '', 'exposure-block');
+  ppe.append(node('h4', t('exposurePpe')), node('p', t('exposurePpeNote'), 'muted'));
+  appendAnnotationGroups(ppe, routine, cid, true);
+  body.append(ppe);
+
+  for (const [entries, label, note] of [
+    [emergency, 'exposureEmergency', 'exposureEmergencyNote'],
+    [remaining, 'exposureOther', '']
+  ]) {
+    if (!entries.length) continue;
+    const block = node('details', '', 'exposure-block exposure-disclosure');
+    block.append(node('summary', t(label)));
+    if (note) block.append(node('p', t(note), 'muted'));
+    appendAnnotationGroups(block, entries, cid, true);
+    body.append(block);
+  }
+}
+
+function annotationCard(group, cid, open, full = false) {
   const card = node('details', '', 'annotation');
   card.open = open;
   const title = node('summary');
@@ -391,9 +791,9 @@ function annotationCard(group, cid, open) {
       });
       details.append(icons);
     }
-    const texts = entry.text.slice(0, 6);
+    const texts = full ? entry.text : entry.text.slice(0, 6);
     for (const text of texts) {
-      const excerpt = node('p', text.length > 700 ? text.slice(0, 700) + '…' : text, 'excerpt');
+      const excerpt = node('p', !full && text.length > 700 ? text.slice(0, 700) + '…' : text, 'excerpt');
       excerpt.lang = 'en';
       excerpt.dir = 'auto';
       details.append(excerpt);
@@ -415,25 +815,18 @@ function renderPairs() {
     return;
   }
 
-  const entries = [];
-  rows.forEach((row, index) => rows.slice(index + 1).forEach(other => {
-    const a = row.chemical;
-    const b = other.chemical;
-    const key = [a.cid, b.cid].sort((first, second) => first - second).join(':');
-    entries.push({a, b, data: evidence[key]});
-  }));
-  const priority = {incompatible: 0, limited: 1, unresolved: 2};
+  const findings = pairFindings(rows.map(row => row.chemical));
   const grid = node('div', '', 'pairs-grid');
-  for (const {a, b, data} of entries.sort((x, y) => priority[x.data?.[0] || 'unresolved'] - priority[y.data?.[0] || 'unresolved'])) {
-    const kind = data?.[0] || 'unresolved';
-    const card = node('article', '', 'pair-card ' + kind);
+  for (const {a, b, status, evidence} of findings) {
+    const card = node('article', '', 'pair-card ' + status);
     const names = node('h3');
     names.append(node('bdi', localName(a)), ' + ', node('bdi', localName(b)));
     const actions = node('div', '', 'links');
-    if (data) actions.append(link(t('source'), data[3]));
+    if (evidence) actions.append(link(`${t('source')} · ${evidence.source}`, evidence.url));
     [a,b].forEach(item => actions.append(button(t('section10', {name: localName(item)}), 'mini-link',
       () => openReference(item, 9, true))));
-    card.append(node('span', t(kind), 'badge'), names, node('p', data ? data[1 + langIndex()] : t('unresolvedDetail'), 'muted'), actions);
+    const description = evidence ? evidence.description[langIndex()] : t('unresolvedDetail');
+    card.append(node('span', t(status), 'badge'), names, node('p', description, 'muted'), actions);
     grid.append(card);
   }
   box.append(node('p', t('pairScope'), 'note'), grid);
@@ -483,10 +876,16 @@ function renderSearch() {
   output.replaceChildren();
   if (searchState.error) output.append(node('p', t(searchState.error), 'error'));
   if (searchState.message) output.append(node('p', t(searchState.message), 'empty-strip'));
+  if (searchState.notice) output.append(node('p', t(searchState.notice), 'note'));
   if (searchState.chemicals?.length) {
     searchState.chemicals.forEach(chemical => {
       const result = button('', 'pick-result', () => selectChemical(chemical));
-      result.append(ingredientIdentity(chemical), node('span', '＋', 'pick-plus'));
+      const identity = ingredientIdentity(chemical);
+      if (chemical.casOptions?.length) {
+        identity.append(node('small', t('casOptionsLabel'), 'muted'),
+          technical(`CAS ${chemical.casOptions.join(' · ')}`, 'small'));
+      }
+      result.append(identity, node('span', '＋', 'pick-plus'));
       output.append(result);
     });
   } else if (searchState.suggestions?.length) {
@@ -515,6 +914,13 @@ $('search-form').addEventListener('submit', event => {
 $('manual-form').addEventListener('submit', event => {
   event.preventDefault();
   const name = $('manual-name').value.trim();
+  const cas = normalizedSearch($('manual-cas').value).replace(/\s+/g, '');
+  if (cas && !isValidCas(cas)) {
+    $('manual-error').textContent = t('invalidCas');
+    $('manual-error').hidden = false;
+    $('manual-cas').focus();
+    return;
+  }
   const raw = $('manual-url').value.trim();
   const source = raw ? httpsLink(raw) : '';
   $('manual-error').hidden = !raw || Boolean(source);
@@ -522,12 +928,47 @@ $('manual-form').addEventListener('submit', event => {
     $('manual-error').textContent = t('badUrl');
     return;
   }
-  if (name) selectChemical({name, source});
+  if (name) selectChemical({name, source, cas});
 });
 $('additive').addEventListener('change', clearReview);
+$('save-record').addEventListener('click', () => {
+  if (!report) return;
+  try {
+    const keys = rows.map(row => sdsProductKey(row.chemical));
+    storeRecord({version: 1, rows, products: keys.map(key => [key, sdsProducts.get(key) || null]),
+      review: {confirmed: Boolean(report.result), reviewedAt: report.reviewedAt}});
+    notifyRecord('recordSaved');
+  } catch { notifyRecord('recordUnavailable'); }
+});
+$('restore-record').addEventListener('click', restoreReport);
+$('forget-record').addEventListener('click', () => {
+  try {
+    localStorage.removeItem(recordKey);
+    notifyRecord('recordForgotten');
+    $('restore-record').focus();
+  } catch { notifyRecord('recordUnavailable'); }
+});
+$('export-record').addEventListener('click', () => {
+  if (report) downloadReport(reportText(), report.reviewedAt);
+});
+document.addEventListener('sds-product-change', event => {
+  const {key} = event.detail;
+  try {
+    const products = new Map(readSavedProducts());
+    if (sdsProducts.has(key)) products.set(key, sdsProducts.get(key));
+    else products.delete(key);
+    localStorage.setItem(supplierKey, JSON.stringify([...products]));
+  } catch { notifyRecord('recordUnavailable'); }
+  const changedRows = rows.filter(row => sdsProductKey(row.chemical) === key);
+  if (changedRows.length) {
+    changedRows.forEach(row => { row.rule = '?'; });
+    renderRows();
+    invalidateReview();
+  }
+});
 $('example').addEventListener('click', () => {
   rows = [[starter[0], '10'], [starter[1], '5'], [starter[2], '85']].map(([chemical, amount]) =>
-    ({id: ++nextRow, chemical, amount, skin: chemical.skin, eye: chemical.eye}));
+    ({id: ++nextRow, chemical, amount, skin: chemical.skin, eye: chemical.eye, rule: 'generic'}));
   refreshMixture();
 });
 $('reset').addEventListener('click', () => { rows = []; lookupRecord = null; refreshMixture(); });
@@ -535,17 +976,23 @@ $('mixture').addEventListener('submit', event => {
   event.preventDefault();
   const ingredients = liveRows();
   if (ingredients.length < 2) return showError('minimum');
-  if (ingredients.some(item => !Number.isInteger(item.units) || item.units <= 0 || item.units >= 100000)) {
-    return showError('invalidPercent');
+  const invalid = ingredients.find(item => item.units === null);
+  if (invalid) {
+    for (const row of rows) row.touched = true;
+    updateComposition();
+    showError('invalidPercent');
+    $('rows').querySelector(`[data-row="${invalid.id}"] input`).focus();
+    return;
   }
   if (ingredients.reduce((sum, item) => sum + item.units, 0) !== 100000) return showError('invalidTotal');
-  const incomplete = ingredients.some(item => item.skin === '?' || (item.eye === '?' && item.skin !== 'H314'));
-  const reason = incomplete ? 'needCodes' : $('additive').checked ? '' : 'needConfirm';
-  report = reason ? {reason} : {result: assess(ingredients)};
-  if (reason) $('calc-options').open = true;
+  report = {...screenDecision(ingredients, $('additive').checked), reviewedAt: new Date().toISOString()};
+  if (report.reason) $('calc-options').open = true;
   showError('');
   renderReport(ingredients);
   $('report-title').focus();
 });
 
+try {
+  for (const [key, product] of readSavedProducts()) sdsProducts.set(key, product);
+} catch {}
 renderLanguage();

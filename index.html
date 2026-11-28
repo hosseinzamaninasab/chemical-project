@@ -7,11 +7,12 @@
   <meta name="description" content="Chemical Project · Mixture screening, chemical reference, and pairwise compatibility.">
   <title>پروژهٔ شیمی · میز کار ایمنی مواد</title>
   
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./screen.js"></script>
-  <script defer src="./data.js"></script>
-  <script defer src="./pubchem.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./style.css?v=20261128.1">
+  <script defer src="./screen.js?v=20261128.1"></script>
+  <script defer src="./data.js?v=20261128.1"></script>
+  <script defer src="./pubchem.js?v=20261128.1"></script>
+  <script defer src="./records.js?v=20261128.1"></script>
+  <script defer src="./app.js?v=20261128.1"></script>
 </head>
 <body>
 <a class="skip" href="#builder" data-t="skip"></a>
@@ -69,7 +70,16 @@
     <section class="panel results" aria-labelledby="report-title">
       <div class="panel-heading"><div><h2 id="report-title" tabindex="-1" data-t="report"></h2><p class="muted" data-t="reportCaption"></p></div><span id="report-status" class="badge neutral"></span></div>
       <div id="report" aria-live="polite"></div>
-      <p class="note" data-t="scope"></p>
+      <div class="note scope-note"><strong data-t="notAssessedTitle"></strong><p data-t="notAssessed"></p></div>
+      <div id="report-pairs" class="report-pairs"></div>
+      <div class="record-actions">
+        <button id="save-record" type="button" class="button quiet" data-t="saveRecord"></button>
+        <button id="restore-record" type="button" class="button quiet" data-t="restoreRecord"></button>
+        <button id="export-record" type="button" class="button quiet" data-t="exportRecord"></button>
+        <button id="forget-record" type="button" class="button quiet" data-t="forgetRecord" hidden></button>
+      </div>
+      <p class="muted record-note" data-t="recordPrivacy"></p>
+      <p id="record-status" role="status"></p>
     </section>
   </div>
 
@@ -96,6 +106,7 @@
     <summary data-t="manual"></summary>
     <form id="manual-form" class="manual-form">
       <label><span data-t="chemicalName"></span><input id="manual-name" maxlength="120" dir="auto" required></label>
+      <label><span data-t="manualCas"></span><input id="manual-cas" maxlength="16" dir="ltr" autocomplete="off"></label>
       <label><span data-t="supplierUrl"></span><input id="manual-url" type="url" dir="ltr" placeholder="https://"></label>
       <button class="button quiet" type="submit" data-t="addManual"></button>
       <p id="manual-error" class="error" role="alert" hidden></p>

@@ -5,9 +5,32 @@ function normalizedDigits(value) {
 }
 
 function percentageUnits(value) {
-  const normalized = normalizedDigits(value.trim());
+  const normalized = normalizedDigits(value.trim()).replace(/\s*[%٪]$/, '');
   if (!/^(?:\d+(?:[.,]\d{1,3})?|[.,]\d{1,3})$/.test(normalized)) return NaN;
   return Math.round(Number(normalized.replace(',', '.')) * 1000);
+}
+
+const clpAnnexI = 'https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A02008R1272-20260701';
+const clpAnnexVI = 'https://eur-lex.europa.eu/eli/reg/2018/669/oj/eng';
+const specificLimits = [
+  {cid: 14798, cas: '1310-73-2', names: /^(?:sodium hydroxide|caustic soda|سدیم هیدروکسید|سود سوزآور)$/i, source: clpAnnexVI, note: 'sodiumLimit'},
+  {cid: 176, cas: '64-19-7', names: /^(?:acetic acid|glacial acetic acid|اسید استیک)$/i, source: 'https://eur-lex.europa.eu/eli/reg/2008/1272/2019-07-26/eng'},
+  {cid: 313, cas: '7647-01-0', names: /^(?:hydrochloric acid|hydrogen chloride|اسید هیدروکلریک|هیدروژن کلرید)$/i, source: clpAnnexVI}
+];
+
+function knownLimit({cid, cas, name, fa}) {
+  const normalize = value => (value || '').normalize('NFKC').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+  return specificLimits.find(entry => entry.cid === cid || entry.cas === cas ||
+    entry.names.test(normalize(name)) || entry.names.test(normalize(fa)));
+}
+
+function screenDecision(rows, confirmed) {
+  const blocked = rows.filter(row => row.rule === 'specific' || knownLimit(row.chemical));
+  if (blocked.length) return {reason: 'blockedSpecific', blocked};
+  if (rows.some(row => row.rule !== 'generic')) return {reason: 'checkLimits'};
+  if (rows.some(row => row.skin === '?' || (row.skin !== 'H314' && row.eye === '?'))) return {reason: 'needCodes'};
+  if (!confirmed) return {reason: 'needConfirm'};
+  return {result: assess(rows)};
 }
 
 function assess(rows) {
@@ -30,4 +53,4 @@ function assess(rows) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = {assess, normalizedDigits, percentageUnits};
+if (typeof module !== 'undefined') module.exports = {assess, normalizedDigits, percentageUnits, knownLimit, screenDecision};
