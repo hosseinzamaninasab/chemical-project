@@ -6,17 +6,18 @@
   <meta name="theme-color" content="#073b37">
   <meta name="description" content="Chemical Project · Mixture screening, chemical reference, and pairwise compatibility.">
   <title>پروژهٔ شیمی · میز کار ایمنی مواد</title>
-  <link rel="stylesheet" href="./style.css?v=20261203.2">
-  <link rel="stylesheet" href="./exposure.css?v=20261203.2">
-  <link rel="stylesheet" href="./pairs.css?v=20261203.2">
-  <script defer src="./screen.js?v=20261203.2"></script>
-  <script defer src="./data.js?v=20261203.2"></script>
-  <script defer src="./pubchem.js?v=20261203.2"></script>
-  <script defer src="./records.js?v=20261203.2"></script>
-  <script defer src="./oel.js?v=20261203.2"></script>
-  <script defer src="./pairs.js?v=20261203.2"></script>
-  <script defer src="./exposure.js?v=20261203.2"></script>
-  <script defer src="./app.js?v=20261203.2"></script>
+  <link rel="stylesheet" href="./style.css?v=20261204.1">
+  <link rel="stylesheet" href="./exposure.css?v=20261204.1">
+  <link rel="stylesheet" href="./pairs.css?v=20261204.1">
+  <script defer src="./clp-scl.js?v=20261204.1"></script>
+  <script defer src="./screen.js?v=20261204.1"></script>
+  <script defer src="./data.js?v=20261204.1"></script>
+  <script defer src="./pubchem.js?v=20261204.1"></script>
+  <script defer src="./records.js?v=20261204.1"></script>
+  <script defer src="./oel.js?v=20261204.1"></script>
+  <script defer src="./pairs.js?v=20261204.1"></script>
+  <script defer src="./exposure.js?v=20261204.1"></script>
+  <script defer src="./app.js?v=20261204.1"></script>
 </head>
 <body>
 <a class="skip" href="#builder" data-t="skip"></a>
@@ -89,6 +90,10 @@
           <summary data-t="evidenceTitle"></summary>
           <p class="muted" data-t="evidenceHint"></p>
           <div id="hazard-fields" class="science-fields"></div>
+          <label><span data-t="evidenceOrigin"></span><select id="hazard-origin">
+            <option value="" data-t="unknown"></option><option value="supplier" data-t="originSupplier"></option>
+            <option value="test" data-t="originTest"></option><option value="other" data-t="originOther"></option>
+          </select></label>
           <label><span data-t="evidenceSource"></span><input id="hazard-source" type="url" inputmode="url" dir="ltr"></label>
           <label><span data-t="evidenceRevision"></span><input id="hazard-revision" type="date" dir="ltr"></label>
         </details>

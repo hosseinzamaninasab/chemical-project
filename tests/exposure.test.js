@@ -9,6 +9,8 @@ const inhalation = ['inhalation'];
 function exposureRow(overrides = {}) {
   return {
     ...emptyRow(), chemical: 'Analyte A', scheme: 'osha', reference: 'Table Z-1, example', edition: '2026-12-03',
+    url: 'https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1000TABLEZ1',
+    limitFraction: 'gasVapor', sampleFraction: 'gasVapor', quantitation: 'quantified', sampleMethod: 'Method A',
     limit: '100', limitUnit: 'ppm', limitKind: 'twa', limitMinutes: '480',
     measured: '75', sampleUnit: 'ppm', sampleKind: 'twa', sampleMinutes: '480',
     sampleType: 'personal', sampleReference: 'Report A', sampleWindow: 'W1 shift A',
@@ -39,7 +41,7 @@ test('rejects missing data, non-detects, malformed source URLs and invalid limit
 });
 
 test('requires a user-supplied publication link for the Iranian OEL scheme', () => {
-  const row = exposureRow({scheme: 'iran'});
+  const row = exposureRow({scheme: 'iran', url: ''});
   assert.deepEqual(assessRecord(row, inhalation), {reason: 'iranSourceLink'});
   assert.deepEqual(assessRecord({...row, url: 'http://example.test/publication'}, inhalation), {reason: 'iranSourceLink'});
   assert.equal(assessRecord({...row, url: 'https://example.test/publication'}, inhalation).ratio, 0.75);
@@ -50,9 +52,32 @@ test('requires personal sampling, comparable type, unit, interval, and confirmat
   assert.deepEqual(assessRecord(exposureRow({sampleType: 'area'}), inhalation), {reason: 'location'});
   assert.deepEqual(assessRecord(exposureRow({sampleKind: 'stel'}), inhalation), {reason: 'typeMismatch'});
   assert.deepEqual(assessRecord(exposureRow({sampleUnit: 'mg/m3'}), inhalation), {reason: 'unitMismatch'});
-  assert.deepEqual(assessRecord(exposureRow({sampleMinutes: '45'}), inhalation), {reason: 'periodMismatch'});
-  assert.deepEqual(assessRecord(exposureRow({limitMinutes: '', sampleMinutes: ''}), inhalation), {reason: 'periodMismatch'});
+  assert.deepEqual(assessRecord(exposureRow({sampleMinutes: '45'}), inhalation), {reason: 'oshaPeriod'});
+  assert.deepEqual(assessRecord(exposureRow({limitMinutes: '', sampleMinutes: ''}), inhalation), {reason: 'oshaPeriod'});
   assert.deepEqual(assessRecord(exposureRow({verified: false}), inhalation), {reason: 'verifySample'});
+});
+
+test('blocks a matching 15-minute pair entered against an OSHA 8-hour TWA', () => {
+  for (const scheme of ['osha', 'niosh']) {
+    const row = exposureRow({scheme, limitMinutes: '15', sampleMinutes: '15'});
+    if (scheme === 'osha') assert.deepEqual(assessRecord(row, inhalation), {reason: 'oshaPeriod'});
+    else assert.equal(assessRecord(row, inhalation).minutes, 15);
+  }
+  assert.deepEqual(assessRecord(exposureRow({url: 'https://example.test/osha'}), inhalation), {reason: 'oshaSourceLink'});
+});
+
+test('requires comparable fractions and handles detection limits and uncertainty', () => {
+  const assess = overrides => assessRecord(exposureRow(overrides), inhalation);
+  assert.deepEqual(assess({limitFraction: 'inhalable', sampleFraction: 'respirable'}), {reason: 'fractionMismatch'});
+  assert.deepEqual(assess({limitFraction: 'other', sampleFraction: 'other'}), {reason: 'fractionMismatch'});
+  assert.deepEqual(assess({sampleMethod: ''}), {reason: 'missingSample'});
+  assert.deepEqual(assess({quantitation: 'belowLod', lod: '2', measured: ''}), {reason: 'censored'});
+  assert.deepEqual(assess({quantitation: 'belowLoq', measured: ''}), {reason: 'quantitationInvalid'});
+  assert.deepEqual(assess({lod: '20', loq: '10'}), {reason: 'quantitationInvalid'});
+  assert.deepEqual(assess({measured: '5', loq: '10'}), {reason: 'quantitationInvalid'});
+  assert.deepEqual(assess({uncertainty: '10'}), {reason: 'uncertaintyInvalid'});
+  assert.deepEqual(assess({measured: '90', uncertainty: '20', uncertaintyBasis: 'k=2'}).uncertaintyRange,
+    {lower: 0.7, upper: 1.1, overlap: true});
 });
 
 test('keeps STEL, timed ceiling and instantaneous ceiling comparisons separate', () => {

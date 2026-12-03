@@ -79,3 +79,7 @@
 .pair-method-sources {
   margin-block: .5rem;
 }
+
+.pair-product-review { border-top: 1px solid var(--line); margin-block-start: .45rem; padding-block-start: .45rem; }
+.pair-product-review summary { cursor: pointer; }
+.pair-product-review > div + div { margin-block-start: .5rem; }

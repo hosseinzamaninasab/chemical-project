@@ -268,3 +268,17 @@ div.rule-control { display: flex; align-items: flex-start; justify-content: spac
 .sds-content > .muted:last-of-type { margin-block-end: .5rem; }
 #work-exposure { margin-block-start: 1rem; scroll-margin-block-start: 1rem; }
 .oel-source-record + .oel-source-record { padding-block-start: .55rem; margin-block-start: .55rem; border-block-start: 1px solid var(--line); }
+
+.ingredient-composition { grid-column: 2 / -1; display: grid; gap: .45rem; padding-block-start: .4rem; }
+.ingredient-composition > label { display: grid; gap: .2rem; }
+.ingredient-composition > details { border-top: 1px solid var(--line); padding-block-start: .45rem; }
+.ingredient-composition summary { cursor: pointer; font-weight: 650; }
+.component-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-block: .4rem; border: 0; padding: 0; min-width: 0; }
+.component-fields label { display: grid; gap: .2rem; min-width: 0; }
+.component-row { border-bottom: 1px solid var(--line); padding-block: .4rem; }
+.component-row p, .composition-status { margin-block: .35rem; }
+.report-components { margin-block: .2rem .7rem; }
+.rule-control input { margin-top: .2rem; }
+.sds-scenario-details { display: grid; gap: .45rem; margin-block: .45rem; }
+.sds-scenario-details summary { cursor: pointer; }
+.sds-scenario-details label { display: grid; gap: .2rem; margin-block: .35rem; }

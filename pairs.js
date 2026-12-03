@@ -15,14 +15,15 @@ const pairMethodSources = [
 ];
 
 const pairScenarios = {
-  storage: {label: 'pairScenarioStorage', guide: 'pairStorageGuide', section: 'section7'},
-  release: {label: 'pairScenarioRelease', guide: 'pairReleaseGuide', section: 'section6'},
-  process: {label: 'pairScenarioProcess', guide: 'pairProcessGuide', section: 'section7'}
+  storage: {label: 'pairScenarioStorage', guide: 'pairStorageGuide', section: 'section7', evidence: 'sdsSec7'},
+  release: {label: 'pairScenarioRelease', guide: 'pairReleaseGuide', section: 'section6', evidence: 'sdsSec6'},
+  process: {label: 'pairScenarioProcess', guide: 'pairProcessGuide', section: 'section7', evidence: 'sdsSec7'}
 };
 
 const pairContextFields = [
   ['temperature', 'pairTemperature', 80],
   ['container', 'pairContainer', 120],
+  ['pressure', 'pairPressure', 100],
   ['conditions', 'pairConditions', 800]
 ];
 
@@ -76,15 +77,63 @@ function pairIdentity(chemical, context) {
   return {};
 }
 
+function pairProductEvidence(chemical, scenario) {
+  const product = sdsProducts.get(sdsProductKey(chemical));
+  const fields = [scenario.evidence, 'sdsSec10'];
+  const notes = fields.map(field => ({
+    label: field === 'sdsSec6' ? 'pairSdsSection6' : field === 'sdsSec7' ? 'pairSdsSection7' : 'pairSdsSection10',
+    value: product?.[field]?.trim() || ''
+  }));
+  return {
+    chemical, name: product?.productName || '', revision: product?.revision || '', url: verifiedProduct(chemical) || '',
+    notes
+  };
+}
+
+function pairProductReview(a, b, context) {
+  const scenario = pairScenarios[context.scenario];
+  if (!scenario) return null;
+  const products = [a, b].map(chemical => pairProductEvidence(chemical, scenario));
+  const hasConditions = ['temperature', 'container', 'conditions'].every(field => context[field]?.trim());
+  const complete = hasConditions && products.every(product => product.url && product.notes.every(note => note.value));
+  return {complete, products};
+}
+
+function renderPairProductReview(review) {
+  const panel = node('details', '', 'pair-product-review');
+  panel.append(node('summary', t('pairProductReview')),
+    node('p', t(review.complete ? 'pairScenarioDocumented' : 'pairScenarioIncomplete'), 'muted'));
+  for (const product of review.products) {
+    const item = node('div');
+    item.append(node('strong', product.name || localName(product.chemical)));
+    if (product.url) item.append(' · ', link(t('exactSupplierSds'), product.url), ' · ', node('bdi', product.revision));
+    for (const note of product.notes) {
+      if (note.value) item.append(node('p', `${t(note.label)} · ${note.value}`, 'muted'));
+    }
+    const edit = button(t('sdsProductReview'), 'mini-link', () => openReference(product.chemical, 9, true));
+    edit.setAttribute('aria-label', `${t('sdsProductReview')} · ${localName(product.chemical)}`);
+    item.append(edit);
+    panel.append(item);
+  }
+  return panel;
+}
+
 function currentPairFindings(chemicals, context = getPairContext()) {
   const identities = chemicals.map(chemical => pairIdentity(chemical, context));
+  const commercial = new Set(rows.filter(row => row.kind === 'product').map(row => row.chemical));
   const findings = [];
   for (let index = 0; index < chemicals.length; index++) {
     for (let other = index + 1; other < chemicals.length; other++) {
       const firstIdentity = identities[index];
       const secondIdentity = identities[other];
       const identity = [firstIdentity, secondIdentity];
-      const record = {a: chemicals[index], b: chemicals[other], identity};
+      const a = chemicals[index];
+      const b = chemicals[other];
+      const record = {a, b, identity, productReview: pairProductReview(a, b, context)};
+      if (commercial.has(a) || commercial.has(b)) {
+        findings.push({...record, status: 'unresolved', reason: 'unresolvedProduct', evidence: null});
+        continue;
+      }
       if (identity.some(item => item.conflict)) {
         findings.push({...record, status: 'unresolved', reason: 'unresolvedIdentityConflict', evidence: null});
         continue;
@@ -119,7 +168,7 @@ function pairContextReportLines(saved, count = rows.length) {
 }
 
 function pairFindingReportLines(finding) {
-  const {a, b, status, evidence, reason, identity} = finding;
+  const {a, b, status, evidence, reason, identity, productReview} = finding;
   const lines = [`${localName(a)} + ${localName(b)} · ${t(status)}`];
   lines.push(evidence ? evidence.description[langIndex()] : t(reason || 'unresolvedDetail'));
   if (evidence) {
@@ -129,6 +178,13 @@ function pairFindingReportLines(finding) {
     if (!item.url) continue;
     lines.push(`${t('pairIdentityVerified', {cas: item.cas})} · ${item.url}`,
       `PubChem CID ${item.cid} · ${pubchemRecord(item.cid)}`);
+  }
+  if (productReview) {
+    lines.push(t(productReview.complete ? 'pairScenarioDocumented' : 'pairScenarioIncomplete'));
+    for (const product of productReview.products) {
+      lines.push([product.name || localName(product.chemical), product.revision, product.url].filter(Boolean).join(' · '));
+      for (const note of product.notes) if (note.value) lines.push(`${t(note.label)} · ${note.value}`);
+    }
   }
   return lines;
 }
@@ -160,6 +216,7 @@ function renderPairContext(onScenarioChange) {
     }
     input.addEventListener('input', () => {
       pairContext[field] = input.value;
+      onScenarioChange();
       notifyPairContextChange();
     });
     fieldLabel.append(input);

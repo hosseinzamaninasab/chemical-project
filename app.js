@@ -22,6 +22,7 @@ const langIndex = () => Number(locale === 'fa');
 const t = (key, values = {}) => ui[key][langIndex()].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const localName = item => (locale === 'fa' && item.fa) || item.name;
 const number = value => new Intl.NumberFormat(locale, {maximumFractionDigits: 3}).format(value);
+const componentPercent = units => new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 8}).format(units / 100000);
 const percent = units => new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 3}).format(units / 100000);
 const same = (a, b) => {
   if (a.cid && b.cid) return a.cid === b.cid;
@@ -92,7 +93,7 @@ function addChemical(item, target = null) {
     return false;
   }
   const row = rows.find(row => row.id === target);
-  const classification = {chemical: {...item}, skin: item.skin ?? '?', eye: item.eye ?? '?', rule: '?'};
+  const classification = {chemical: {...item}, skin: item.skin ?? '?', eye: item.eye ?? '?', rule: '?', kind: '', components: [], limitReview: ''};
   if (row) {
     sdsProducts.delete(sdsProductKey(row.chemical));
     Object.assign(row, classification);
@@ -128,7 +129,7 @@ function formulationChanged() {
   clearDocumentedHazards();
 }
 
-const hazardFields = ['evidenceOral', 'evidenceDermal', 'evidenceInhalation', 'evidenceSensitization', 'evidenceOrgan', 'evidencePhysical'];
+const hazardFields = ['evidenceOral', 'evidenceDermal', 'evidenceInhalation', 'evidenceSensitization', 'evidenceOrgan', 'evidencePhysical', 'evidenceReactivity', 'evidenceEnvironmental'];
 
 function renderScienceFields() {
   const fields = $('hazard-fields');
@@ -175,6 +176,7 @@ function setMixtureConditions(conditions = {}) {
 function documentedHazards() {
   return {
     values: Object.fromEntries(hazardFields.map(key => [key, $(key).value.trim()])),
+    origin: $('hazard-origin').value,
     source: httpsLink($('hazard-source').value),
     revision: $('hazard-revision').value
   };
@@ -182,6 +184,7 @@ function documentedHazards() {
 
 function setDocumentedHazards(evidence = {}) {
   for (const key of hazardFields) $(key).value = evidence.values?.[key] || '';
+  $('hazard-origin').value = evidence.origin || '';
   $('hazard-source').value = evidence.source || '';
   $('hazard-revision').value = evidence.revision || '';
 }
@@ -203,6 +206,101 @@ function ingredientIdentity(chemical) {
     .filter(Boolean).join(' · ');
   if (id) group.append(technical(id, 'small'));
   return group;
+}
+
+const ingredientTypes = {substance: 'singleSubstance', product: 'commercialProduct'};
+const evidenceOrigins = {supplier: 'originSupplier', test: 'originTest', other: 'originOther'};
+
+function compositionWeight(part) {
+  if (part.finalLow === null) return '—';
+  const low = componentPercent(part.finalLow);
+  return part.finalLow === part.finalHigh ? low : `${low} – ${componentPercent(part.finalHigh)}`;
+}
+
+function updateProductComposition(row, element) {
+  const units = percentageUnits(row.amount);
+  const scope = productComposition(units > 0 && units < 100000 ? units : null, row.components);
+  scope.parts.forEach((part, i) => {
+    element.querySelectorAll('.component-weight')[i].textContent = compositionWeight(part);
+  });
+  const status = element.querySelector('.composition-status');
+  status.textContent = t(scope.invalid ? 'compositionInvalid' :
+    scope.complete ? 'compositionCovered' : 'compositionPartial');
+}
+
+function ingredientCompositionEditor(row) {
+  const panel = node('div', '', 'ingredient-composition');
+  const label = node('label');
+  const select = node('select');
+  const name = localName(row.chemical);
+  select.setAttribute('aria-label', `${t('ingredientKind')} · ${name}`);
+  select.add(new Option(t('ingredientKindPrompt'), ''));
+  for (const [value, key] of Object.entries(ingredientTypes)) select.add(new Option(t(key), value));
+  select.value = row.kind || '';
+  label.append(node('span', t('ingredientKind')), select);
+  const details = node('details');
+  details.open = row.kind === 'product';
+  details.hidden = row.kind !== 'product';
+  const values = node('div', '', 'component-rows');
+  const status = node('p', '', 'muted composition-status');
+  status.setAttribute('aria-live', 'polite');
+  const changed = () => {
+    formulationChanged();
+    invalidateReview();
+  };
+  select.addEventListener('change', () => {
+    row.kind = select.value;
+    details.open = row.kind === 'product';
+    details.hidden = row.kind !== 'product';
+    changed();
+    renderPairs();
+    renderPairSummary();
+  });
+  const renderParts = () => {
+    values.replaceChildren(...(row.components || []).map((component, index) => {
+      const field = node('div', '', 'component-row');
+      const legend = node('legend', t('compositionComponent', {number: number(index + 1)}));
+      const group = node('fieldset', '', 'component-fields');
+      group.append(legend);
+      for (const [key, copy] of [['name', 'componentName'], ['cas', 'componentCas'],
+        ['low', 'componentLow'], ['high', 'componentHigh']]) {
+        const input = node('input');
+        input.value = component[key] || '';
+        input.maxLength = key === 'name' ? 120 : 24;
+        input.dir = key === 'name' ? 'auto' : 'ltr';
+        if (key === 'low' || key === 'high') input.inputMode = 'decimal';
+        input.addEventListener('input', () => {
+          component[key] = input.value;
+          changed();
+        });
+        const label = node('label', t(copy));
+        label.append(input);
+        group.append(label);
+      }
+      const result = node('p', '', 'muted');
+      result.append(node('span', t('componentFinal')), ' · ', node('bdi', '', 'component-weight'));
+      const remove = button(t('removeComponent'), 'mini-link', () => {
+        row.components.splice(index, 1);
+        renderParts();
+        changed();
+        add.focus();
+      });
+      field.append(group, result, remove);
+      return field;
+    }));
+    updateProductComposition(row, panel);
+  };
+  const add = button(t('addComponent'), 'mini-link', () => {
+    row.components ||= [];
+    row.components.push({name: '', cas: '', low: '', high: ''});
+    renderParts();
+    changed();
+    values.lastElementChild.querySelector('input').focus();
+  });
+  details.append(node('summary', t('compositionTitle')), node('p', t('compositionHelp'), 'muted'), values, add, status);
+  panel.append(label, details);
+  renderParts();
+  return panel;
 }
 
 function renderRows() {
@@ -261,7 +359,7 @@ function renderRows() {
     else if (rows.some(other => other !== row && same(other.chemical, chemical))) {
       identity.append(node('small', t('productInstance', {number: number(rows.indexOf(row) + 1)})));
     }
-    item.append(color, identity, label, remove, references, problem);
+    item.append(color, identity, label, remove, references, problem, ingredientCompositionEditor(row));
     return item;
   }));
 
@@ -289,7 +387,7 @@ function renderRows() {
     const rule = node('label', t('ruleLabel'), 'rule-control');
     if (limit) {
       const details = node('div', '', 'rule-control');
-      details.append(node('strong', t('ruleKnown')), link(t('clpSource'), limit.source));
+      details.append(node('strong', t('ruleKnown')), ' · ', link(`${t('clpSource')} ${limit.index}`, limit.source));
       group.append(details);
     } else {
       const select = node('select');
@@ -304,7 +402,20 @@ function renderRows() {
         invalidateReview();
       });
       rule.append(select);
-      group.append(rule);
+      const review = node('label', t('limitReview'), 'rule-control');
+      const reference = node('input');
+      reference.maxLength = 400;
+      reference.dir = 'auto';
+      reference.value = row.limitReview || '';
+      reference.placeholder = t('limitReviewExample');
+      reference.addEventListener('input', () => {
+        row.limitReview = reference.value;
+        invalidateExample();
+        invalidateReview();
+      });
+      review.append(reference);
+      group.append(rule, review, link(`${t('clpSource')} · ${annexViVersion}`, clpAnnexI));
+
     }
     if (!limit) {
       const state = node('span', t(verifiedProduct(row.chemical) ? 'sdsProductLinked' : 'sdsProductIncomplete'), 'muted');
@@ -344,13 +455,15 @@ function liveRows() {
 
 function updateComposition() {
   const ingredients = liveRows();
-  for (const {id, amount, units, touched} of ingredients) {
+  for (const row of ingredients) {
+    const {id, amount, units, touched, kind} = row;
     const problem = $(`amount-error-${id}`);
     const field = problem.parentNode.querySelector('input');
     const invalid = touched && units === null;
     field.setAttribute('aria-invalid', String(Boolean(invalid)));
     problem.hidden = !invalid;
     problem.textContent = invalid ? t(amount.trim() ? 'invalidAmount' : 'missingAmount') : '';
+    if (kind === 'product') updateProductComposition(row, problem.parentElement.querySelector('.ingredient-composition'));
   }
   const incomplete = ingredients.some(item => item.units === null);
   const total = ingredients.reduce((sum, item) => sum + (item.units ?? 0), 0);
@@ -412,7 +525,7 @@ function renderReport(ingredients) {
 
   output.append(node('p', `${t('recordTime')} · ${reviewDate(report.reviewedAt)} · ${t('rulesVersion')} ${report.rulesVersion}`, 'muted report-date'));
   if (report.conditions.example) output.append(node('p', t('demoScope'), 'note'));
-  output.append(node('h3', t('section2'), 'block-title'));
+  output.append(node('h3', t('section2'), 'block-title'), node('p', t(resultBasis(report)), 'muted'));
   const result = report.result;
   if (result) {
     for (const [endpoint, raw, weighted] of [['skin','skinCorrosive','skinScore'], ['eye','eyeDamaging','eyeScore']]) {
@@ -431,7 +544,7 @@ function renderReport(ingredients) {
       const card = node('div', '', 'finding warning');
       card.append(node('strong', localName(row.chemical)));
       if (row.note) card.append(node('p', t(row.note)));
-      if (row.source) card.append(link(t('clpSource'), row.source));
+      if (row.source) card.append(link(`${t('clpSource')} ${row.index || ''}`, row.source));
       output.append(card);
     }
   }
@@ -442,6 +555,12 @@ function renderReport(ingredients) {
       button('SDS', 'mini-link', () => openReference(row.chemical, 1, true)));
     item.lastChild.setAttribute('aria-label', t('openSds', {name: localName(row.chemical)}));
     output.append(item);
+    if (row.kind === 'product') {
+      const product = productComposition(row.units, row.components);
+      const details = node('ul', '', 'report-components');
+      for (const part of product.parts) details.append(node('li', componentReportText(part)));
+      output.append(node('p', t('commercialProduct'), 'muted'), details);
+    }
   }
   const supplemental = Object.entries(report.documented.values).filter(([, value]) => value);
   if (supplemental.length) {
@@ -452,6 +571,8 @@ function renderReport(ingredients) {
       item.append(node('strong', t(key)), ' · ', node('bdi', value));
       section.append(item);
     }
+    const origin = evidenceOrigins[report.documented.origin];
+    if (origin) section.append(node('p', t(origin), 'muted'));
     section.append(link(t('source'), report.documented.source), ' · ', node('bdi', report.documented.revision));
     output.append(section);
   }
@@ -495,6 +616,7 @@ function restoreReport() {
     return;
   }
   const legacy = saved.version === 1;
+  const previousRules = !legacy && saved.report.rulesVersion !== screeningVersion;
   rows = saved.rows.map(row => ({
     ...row, chemical: {...row.chemical}, id: legacy ? ++nextRow : row.id, rule: legacy ? '?' : row.rule
   }));
@@ -504,23 +626,37 @@ function restoreReport() {
     if (product) sdsProducts.set(key, product);
   }
   $('additive').checked = false;
-  report = legacy ? null : saved.report;
-  setMixtureConditions(report?.conditions);
-  setDocumentedHazards(report?.documented);
-  setPairContext(report?.pairContext);
+  report = legacy || previousRules ? null : saved.report;
+  setMixtureConditions(saved.report?.conditions);
+  setDocumentedHazards(saved.report?.documented);
+  setPairContext(saved.report?.pairContext);
   reference = null;
   lookupRecord = null;
   showError('');
   renderLanguage();
-  notifyRecord(legacy ? 'legacyRestored' : 'recordRestored');
+  notifyRecord(legacy ? 'legacyRestored' : previousRules ? 'previousRulesRestored' : 'recordRestored');
   $('report-title').focus();
+}
+
+function resultBasis(review) {
+  return review.result ? 'basisCalculated' : 'basisUnassessed';
+}
+
+function componentReportText(part) {
+  const name = part.name?.trim() || t('componentName');
+  const cas = part.cas?.trim();
+  if (!part.valid) return [name, cas && `CAS ${cas}`, t('compositionInvalid')].filter(Boolean).join(' · ');
+  const low = componentPercent(part.low);
+  const high = componentPercent(part.high);
+  return [name, cas && `CAS ${cas}`, `${t('componentInProduct')} ${low === high ? low : `${low} – ${high}`}`,
+    `${t('componentFinal')} ${compositionWeight(part)}`].filter(Boolean).join(' · ');
 }
 
 function reportText() {
   const ingredients = liveRows();
   const out = [t('brand'), t('report'), `${t('recordTime')}: ${reviewDate(report.reviewedAt)} (${report.reviewedAt})`, '', t('section2')];
   const {phase, ph, reserve, method, example} = report.conditions;
-  out.push(`${t('rulesVersion')}: ${report.rulesVersion}`);
+  out.push(`${t('rulesVersion')}: ${report.rulesVersion}`, t(resultBasis(report)), `CLP Annex VI · ${annexViVersion} · ${clpAnnexI}`);
   out.push(`${t('phaseLabel')}: ${t({aqueous: 'phaseAqueous', otherMass: 'phaseMass', gas: 'phaseGas'}[phase] || 'unknown')}`);
   if (phase === 'aqueous') {
     out.push(`${t('phLabel')}: ${ph || t('unknown')}`,
@@ -540,17 +676,24 @@ function reportText() {
     for (const row of report.blocked || []) {
       out.push(localName(row.chemical));
       if (row.note) out.push(t(row.note));
-      if (row.source) out.push(row.source);
+      if (row.source) out.push(`${row.index || ''} ${row.source}`.trim());
     }
   }
   out.push('', t('section3'));
-  for (const {chemical, units, skin, eye, id} of ingredients) {
+  for (const {chemical, units, skin, eye, id, kind, components, limitReview} of ingredients) {
     out.push(`${localName(chemical)} · ${percent(units)}`);
     if (chemical.cas) out.push(`CAS ${chemical.cas}`);
     if (chemical.cid) out.push(`CID ${chemical.cid} · ${pubchemRecord(chemical.cid)}`);
+    out.push(`${t('ingredientKind')} · ${t(ingredientTypes[kind] || 'unknown')}`);
+    if (kind === 'product') {
+      const composition = productComposition(units, components);
+      out.push(...composition.parts.map(componentReportText));
+      out.push(t(composition.invalid ? 'compositionInvalid' : composition.complete ? 'compositionCovered' : 'compositionPartial'));
+    }
     const endpointLabel = code => code === '?' ? t('unknown') : code || t('unclassified');
     out.push(`${t('skin')}: ${endpointLabel(skin)} · ${t('eye')}: ${skin === 'H314' ? 'H314' : endpointLabel(eye)}`);
     out.push(`${t('ruleLabel')}: ${t(report.ingredientRules[id])}`);
+    if (limitReview?.trim()) out.push(`${t('limitReview')} · ${limitReview.trim()}`);
     const product = report.products.find(([key]) => key === sdsProductKey(chemical))?.[1];
     if (product) {
       for (const [field, label] of [['productName','recordProduct'], ['supplier','recordSupplier'], ['grade','recordGrade'], ['revision','recordRevision']]) {
@@ -569,7 +712,7 @@ function reportText() {
   const evidence = Object.entries(report.documented.values).filter(([, value]) => value);
   if (evidence.length) {
     for (const [key, value] of evidence) out.push(`${t(key)}: ${value}`);
-    out.push(`${t('source')}: ${report.documented.source}`, `${t('evidenceRevision')}: ${report.documented.revision}`);
+    out.push(t(evidenceOrigins[report.documented.origin]), `${t('source')}: ${report.documented.source}`, `${t('evidenceRevision')}: ${report.documented.revision}`);
   } else {
     out.push(t('evidenceUnavailable'));
   }
@@ -656,6 +799,8 @@ const sdsSupplierFields = [
   ['url', 'sdsExactUrl', 'url']
 ];
 
+const sdsPairFields = [['sdsSec6', 'pairSdsSection6'], ['sdsSec7', 'pairSdsSection7'], ['sdsSec10', 'pairSdsSection10']];
+
 function sdsProductEditor(chemical, onChange) {
   const key = sdsProductKey(chemical);
   const editor = node('details', '', 'sds-product');
@@ -666,6 +811,8 @@ function sdsProductEditor(chemical, onChange) {
   const feedback = node('p', '', 'muted');
   feedback.setAttribute('role', 'status');
   const inputs = new Map();
+  const scenarioDetails = node('details', '', 'sds-scenario-details');
+  scenarioDetails.append(node('summary', t('pairSdsSummary')));
 
   for (const [field, label, type = 'text'] of sdsSupplierFields) {
     const input = node('input');
@@ -676,6 +823,16 @@ function sdsProductEditor(chemical, onChange) {
     const item = node('label', t(label));
     item.append(input);
     fields.append(item);
+    inputs.set(field, input);
+  }
+  for (const [field, label] of sdsPairFields) {
+    const input = node('textarea');
+    input.maxLength = 1000;
+    input.dir = 'auto';
+    input.rows = 2;
+    const item = node('label', t(label));
+    item.append(input);
+    scenarioDetails.append(item);
     inputs.set(field, input);
   }
   const load = () => {
@@ -714,6 +871,7 @@ function sdsProductEditor(chemical, onChange) {
   inputs.get('url').addEventListener('input', () => inputs.get('url').setCustomValidity(''));
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const previous = sdsProducts.get(key);
     const record = Object.fromEntries([...inputs].map(([key, input]) => [key, input.value.trim()]));
     const url = httpsLink(record.url);
     if (record.url && !url) {
@@ -723,14 +881,18 @@ function sdsProductEditor(chemical, onChange) {
       return;
     }
     record.url = url;
+    const identityChanged = sdsSupplierFields.some(([field]) => (previous?.[field] || '') !== record[field]);
+    if (previous && identityChanged) {
+      for (const [field] of sdsPairFields) if (record[field] === previous[field]) record[field] = '';
+    }
     if (Object.values(record).some(Boolean)) sdsProducts.set(key, record);
     else sdsProducts.delete(key);
     load();
     feedback.textContent = t('sdsSupplierSaved');
     onChange();
-    document.dispatchEvent(new CustomEvent('sds-product-change', {detail: {key}}));
+    document.dispatchEvent(new CustomEvent('sds-product-change', {detail: {key, identityChanged}}));
   });
-  form.append(node('p', t('supplierRecordHint'), 'muted'), fields, actions, feedback);
+  form.append(node('p', t('supplierRecordHint'), 'muted'), fields, scenarioDetails, actions, feedback);
   editor.append(heading, recordDetails, form);
   load();
   return editor;
@@ -979,7 +1141,7 @@ function renderPairs() {
     const scenarioSection = pairScenarios[context.scenario]?.section;
     const findings = currentPairFindings(chemicals, context);
     grid.replaceChildren();
-    for (const {a, b, status, evidence, reason, identity} of findings) {
+    for (const {a, b, status, evidence, reason, identity, productReview} of findings) {
       const card = node('article', '', 'pair-card ' + status);
       const names = node('h3');
       names.append(node('bdi', localName(a)), ' + ', node('bdi', localName(b)));
@@ -1006,6 +1168,7 @@ function renderPairs() {
         actions.append(button(t('section10', {name}), 'mini-link', () => openReference(item, 9, true)));
       }
       card.append(actions);
+      if (productReview) card.append(renderPairProductReview(productReview));
       grid.append(card);
     }
     renderPairSummary();
@@ -1138,13 +1301,17 @@ $('export-record').addEventListener('click', () => {
   if (report) downloadReport(reportText(), report.reviewedAt);
 });
 document.addEventListener('sds-product-change', event => {
-  const {key} = event.detail;
+  const {key, identityChanged = true} = event.detail;
   const changedRows = rows.filter(row => sdsProductKey(row.chemical) === key);
   if (changedRows.length) {
-    changedRows.forEach(row => { row.rule = '?'; });
-    formulationChanged();
-    renderRows();
-    invalidateReview();
+    if (identityChanged) {
+      changedRows.forEach(row => { row.rule = '?'; row.limitReview = ''; });
+      formulationChanged();
+      renderRows();
+      invalidateReview();
+    } else {
+      clearReview();
+    }
     renderPairs();
     renderPairSummary();
   }
@@ -1163,7 +1330,7 @@ $('example').addEventListener('click', () => {
   reference = null;
   lookupRecord = null;
   rows = [[starter[0], '10'], [starter[1], '5'], [starter[2], '85']].map(([chemical, amount]) =>
-    ({id: ++nextRow, chemical: {...chemical}, amount, skin: chemical.skin, eye: chemical.eye, rule: 'generic'}));
+    ({id: ++nextRow, chemical: {...chemical}, amount, skin: chemical.skin, eye: chemical.eye, rule: 'generic', kind: 'substance'}));
   setMixtureConditions({phase: 'aqueous', ph: '7', reserve: 'reviewed', method: 'additive', example: true});
   clearDocumentedHazards();
   setPairContext();
@@ -1193,7 +1360,7 @@ $('mixture').addEventListener('submit', event => {
   }
   if (ingredients.reduce((sum, item) => sum + item.units, 0) !== 100000) return showError('invalidTotal');
   const documented = documentedHazards();
-  if (Object.values(documented.values).some(Boolean) && (!documented.source || !documented.revision)) {
+  if (Object.values(documented.values).some(Boolean) && (!Object.hasOwn(evidenceOrigins, documented.origin) || !documented.source || !documented.revision)) {
     $('hazard-evidence').open = true;
     return showError('evidenceIncomplete');
   }
@@ -1208,7 +1375,7 @@ $('mixture').addEventListener('submit', event => {
     products: rows.map(row => [sdsProductKey(row.chemical), sdsProducts.get(sdsProductKey(row.chemical))]).filter(([, product]) => product),
     pairs: currentPairFindings(rows.map(row => row.chemical), pairContext),
     pairContext,
-    ingredientRules: Object.fromEntries(rows.map(row => [row.id, knownLimit(row.chemical) ? 'ruleKnown' :
+    ingredientRules: Object.fromEntries(rows.map(row => [row.id, knownLimit(row.chemical, row.limitReview) ? 'ruleKnown' :
       row.rule === 'generic' ? 'ruleGeneric' : row.rule === 'specific' ? 'ruleSpecific' : 'unknown'])),
     exposureLines: Object.fromEntries(['fa', 'en'].map(language => [language,
       window.OccupationalExposure?.reportLines(language) || []]))

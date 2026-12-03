@@ -68,7 +68,34 @@
       area: ['Area or fixed-point sample', 'نمونهٔ محیطی یا نقطهٔ ثابت'],
       other: ['Other or unknown', 'سایر یا نامشخص']
     },
-    sampleReference: ['Sampling report or method identifier', 'شناسهٔ گزارش یا روش نمونه‌برداری'],
+    sampleReference: ['Sampling report identifier', 'شناسهٔ گزارش نمونه‌برداری'],
+    sampleMethod: ['Sampling and analytical method', 'روش نمونه‌برداری و آنالیز'],
+    oshaUrl: ['Official OSHA link to the applicable entry', 'پیوند رسمی OSHA به مدخل معتبر'],
+    oshaPeriodHelp: ['For this OSHA scheme, TWA is fixed at 480 minutes.', 'در این نظام OSHA بازهٔ TWA برابر ۴۸۰ دقیقه است.'],
+    limitFraction: ['Fraction or medium specified by limit', 'کسر ذرات یا محیط تعیین‌شده در حد'],
+    sampleFraction: ['Sampled fraction or medium', 'کسر ذرات یا محیط نمونه‌برداری‌شده'],
+    fractions: {
+      gasVapor: ['Gas or vapor', 'گاز یا بخار'], inhalable: ['Inhalable particulate', 'کسر قابل‌استنشاق ذرات'],
+      thoracic: ['Thoracic particulate', 'کسر سینه‌ای ذرات'], respirable: ['Respirable particulate', 'کسر قابل‌تنفس ذرات'],
+      total: ['Total particulate', 'کل ذرات'], fiber: ['Fibers', 'الیاف'],
+      other: ['Other or method-defined', 'سایر یا تعریف‌شده در روش']
+    },
+    fractionDetail: ['Exact fraction designation', 'عنوان دقیق کسر'],
+    quantitation: ['Laboratory result status', 'وضعیت نتیجهٔ آزمایشگاه'],
+    quantitationTypes: {
+      quantified: ['Quantified', 'اندازه‌گیری کمی شده'],
+      belowLod: ['Below detection limit', 'کمتر از حد تشخیص'],
+      belowLoq: ['Below quantitation limit', 'کمتر از حد اندازه‌گیری کمی']
+    },
+    lod: ['Detection limit (sample unit)', 'حد تشخیص (با واحد نمونه)'],
+    loq: ['Quantitation limit (sample unit)', 'حد اندازه‌گیری کمی (با واحد نمونه)'],
+    uncertainty: ['Expanded uncertainty ± (sample unit)', 'عدم‌قطعیت گسترده ± (با واحد نمونه)'],
+    uncertaintyBasis: ['Uncertainty basis (e.g. k or confidence level)', 'مبنای عدم‌قطعیت (مانند k یا سطح اطمینان)'],
+    uncertaintyRange: ['Ratio range with reported uncertainty', 'بازهٔ نسبت با عدم‌قطعیت گزارش‌شده'],
+    uncertaintyOverlap: ['This range includes the limit.', 'این بازه حد مواجهه را در بر می‌گیرد.'],
+    pointEstimate: ['Point estimate', 'برآورد نقطه‌ای'],
+    uncertaintyUnavailable: ['Uncertainty was not recorded for this result.', 'برای این نتیجه عدم‌قطعیت ثبت نشده است.'],
+    combinedUncertainty: ['The combined ratio uses the point estimates. Interpret measurement uncertainty separately.', 'نسبت مواجههٔ توأم از برآوردهای نقطه‌ای محاسبه شده است. عدم‌قطعیت اندازه‌گیری به بررسی جداگانه نیاز دارد.'],
     sampleWindow: ['Anonymized worker-and-shift identifier for combined exposure (optional)', 'شناسهٔ غیرشخصیِ فرد و شیفت برای مواجههٔ توأم (اختیاری)'],
     verified: ['I checked the analyte, sampled fraction, units, sampling method, and that this result represents the period and exposure metric required by this limit.', 'ماده، کسر نمونه‌برداری، واحد، روش و انطباق نتیجه با بازه و شاخص موردنیاز این حد را بررسی کرده‌ام.'],
     include: ['Include this measurement in the combined exposure check', 'این اندازه‌گیری در بررسی مواجههٔ توأم لحاظ شود'],
@@ -104,9 +131,16 @@
       missingIdentity: ['Enter the substance and any relevant measured fraction.', 'نام ماده و کسر مرتبط نمونه‌برداری را وارد کنید.'],
       route: ['Select inhalation as an applicable route.', 'استنشاق را به‌عنوان مسیر مرتبط انتخاب کنید.'],
       missingLimit: ['Enter the applicable limit, authority, jurisdiction, source entry, edition or verification date, and unit.', 'مقدار حد، مرجع، حوزهٔ اعتبار، مدخل منبع، ویرایش یا تاریخ بررسی، و واحد را وارد کنید.'],
+      oshaSourceLink: ['Use the HTTPS link to the applicable 29 CFR 1910.1000 entry on OSHA.gov.', 'پیوند HTTPS مدخل معتبر 29 CFR 1910.1000 را از OSHA.gov وارد کنید.'],
+      oshaPeriod: ['An OSHA 1910.1000 TWA requires an 8-hour (480-minute) sample and limit.', 'برای TWA تحت 1910.1000 OSHA، حد و نتیجهٔ نمونه باید بر مبنای ۸ ساعت (۴۸۰ دقیقه) باشند.'],
+      fractionMismatch: ['The limit and the sample must refer to the same documented particle fraction or medium.', 'حد و نمونه باید به کسر ذرات یا محیط مستند یکسان مربوط باشند.'],
+      quantitationRequired: ['Choose the laboratory result status.', 'وضعیت نتیجهٔ آزمایشگاه را مشخص کنید.'],
+      quantitationInvalid: ['Check the detection and quantitation limits recorded in the sample unit.', 'حد تشخیص و حد اندازه‌گیری کمی را با واحد نمونه بررسی کنید.'],
+      censored: ['This result is below a laboratory reporting limit. Interpret it separately.', 'نتیجه کمتر از حد گزارش‌دهی آزمایشگاه است و باید جداگانه تفسیر شود.'],
+      uncertaintyInvalid: ['Enter a valid nonnegative uncertainty and its stated basis together.', 'مقدار معتبر و نامنفی عدم‌قطعیت و مبنای آن را با هم وارد کنید.'],
       iranSourceLink: ['Add the HTTPS link to the applicable Iranian Ministry of Health publication.', 'پیوند HTTPS سند معتبر حدود مواجههٔ وزارت بهداشت ایران را وارد کنید.'],
       sourceLink: ['Use an HTTPS link to the source or leave the optional link blank.', 'پیوند HTTPS منبع را وارد کنید یا پیوند اختیاری را خالی بگذارید.'],
-      missingSample: ['Enter a quantified measurement, its unit, and the sampling report or method identifier.', 'مقدار کمی، واحد آن و شناسهٔ گزارش یا روش نمونه‌برداری را وارد کنید.'],
+      missingSample: ['Enter a quantified measurement, its unit, the report identifier and the sampling method.', 'مقدار کمی، واحد آن و شناسهٔ گزارش و روش نمونه‌برداری را وارد کنید.'],
       location: ['A personal breathing-zone sample is required for this comparison.', 'این مقایسه به نمونهٔ ناحیهٔ تنفسی فرد نیاز دارد.'],
       typeMismatch: ['The measurement and limit must use the same exposure metric. Confirm TWA, STEL, or the appropriate type of ceiling.', 'شاخص اندازه‌گیری و حد باید یکسان باشند. TWA، STEL یا نوع مناسب حد سقفی را تطبیق دهید.'],
       unitMismatch: ['Use the same concentration unit for the measurement and the limit.', 'برای اندازه‌گیری و حد مواجهه از واحد غلظت یکسان استفاده کنید.'],
@@ -137,7 +171,8 @@
   const fields = [
     'chemical', 'cas', 'scheme', 'jurisdiction', 'reference', 'edition', 'url', 'limit', 'limitUnit',
     'limitKind', 'limitMinutes', 'measured', 'sampleUnit', 'sampleKind', 'sampleMinutes',
-    'sampleType', 'sampleReference', 'sampleWindow'
+    'sampleType', 'sampleReference', 'sampleWindow', 'sampleMethod', 'limitFraction', 'sampleFraction',
+    'limitFractionDetail', 'sampleFractionDetail', 'quantitation', 'lod', 'loq', 'uncertainty', 'uncertaintyBasis'
   ];
 
   function emptyRow() {
@@ -199,19 +234,47 @@
     }
     if (row.scheme === 'iran' && !safeLink(row.url)) return {reason: 'iranSourceLink'};
     if (text(row.url) && !safeLink(row.url)) return {reason: 'sourceLink'};
-    const measured = decimal(row.measured);
-    if (!Number.isFinite(measured) || !text(row.sampleReference) || !Object.hasOwn(unitLabels, row.sampleUnit)) {
+    if (row.scheme === 'osha' && !/^https:\/\/(?:www\.)?osha\.gov\/laws-regs\/regulations\/standardnumber\/1910\/1910\.1000(?:tablez[123])?(?:[/?#]|$)/i.test(safeLink(row.url))) {
+      return {reason: 'oshaSourceLink'};
+    }
+    if (!text(row.sampleReference) || !text(row.sampleMethod) || !Object.hasOwn(unitLabels, row.sampleUnit)) {
       return {reason: 'missingSample'};
     }
     if (row.sampleType !== 'personal') return {reason: 'location'};
     if (!Object.hasOwn(copy.kinds, row.limitKind) || row.limitKind !== row.sampleKind) return {reason: 'typeMismatch'};
     if (row.limitUnit !== row.sampleUnit) return {reason: 'unitMismatch'};
+    if (!Object.hasOwn(copy.fractions, row.limitFraction) || row.limitFraction !== row.sampleFraction ||
+        (row.limitFraction === 'other' && (!text(row.limitFractionDetail) ||
+          normalized(row.limitFractionDetail) !== normalized(row.sampleFractionDetail)))) return {reason: 'fractionMismatch'};
     const minutes = row.limitKind === 'ceiling' ? null : interval(row.limitMinutes);
+    if (row.scheme === 'osha' && row.limitKind === 'twa' &&
+        (minutes !== 480 || interval(row.sampleMinutes) !== 480)) return {reason: 'oshaPeriod'};
     if (row.limitKind !== 'ceiling' && minutes !== interval(row.sampleMinutes)) return {reason: 'periodMismatch'};
+    const lod = text(row.lod) ? decimal(row.lod) : null;
+    const loq = text(row.loq) ? decimal(row.loq) : null;
+    if ((lod !== null && !(lod > 0)) || (loq !== null && !(loq > 0)) ||
+        (lod !== null && loq !== null && lod > loq)) return {reason: 'quantitationInvalid'};
+    if (!Object.hasOwn(copy.quantitationTypes, row.quantitation)) return {reason: 'quantitationRequired'};
+    if (row.quantitation !== 'quantified') {
+      if (!(row.quantitation === 'belowLod' ? lod : loq)) return {reason: 'quantitationInvalid'};
+      return {reason: 'censored'};
+    }
+    const measured = decimal(row.measured);
+    if (!Number.isFinite(measured)) return {reason: 'missingSample'};
+    if ((loq ?? lod ?? 0) > measured) return {reason: 'quantitationInvalid'};
+    const uncertainty = text(row.uncertainty) ? decimal(row.uncertainty) : null;
+    if ((uncertainty === null) !== !text(row.uncertaintyBasis) ||
+        (uncertainty !== null && !Number.isFinite((measured + uncertainty) / limit))) return {reason: 'uncertaintyInvalid'};
     if (row.verified !== true) return {reason: 'verifySample'};
     const ratio = measured / limit;
     if (!Number.isFinite(ratio)) return {reason: 'invalidRatio'};
-    return {ratio, band: band(ratio), measured, limit, minutes};
+    const compared = {ratio, band: band(ratio), measured, limit, minutes};
+    if (uncertainty !== null) {
+      const lower = Math.max(0, measured - uncertainty) / limit;
+      const upper = (measured + uncertainty) / limit;
+      compared.uncertaintyRange = {lower, upper, overlap: lower <= 1 && upper >= 1};
+    }
+    return compared;
   }
 
   function assessCoexposure(draft, comparisons) {
@@ -425,26 +488,51 @@
     identifying.append(subjectField, trackedField('cas', 'registry'));
 
     const jurisdictionField = trackedField('jurisdiction');
-    const sourceField = trackedField('url', row.scheme === 'iran' ? 'iranUrl' : 'url');
+    const sourceLabel = scheme => ({iran: 'iranUrl', osha: 'oshaUrl'}[scheme] || 'url');
+    const sourceField = trackedField('url', sourceLabel(row.scheme));
     const limitMinutes = trackedField('limitMinutes', 'limitMinutes', {numeric: true});
     const sampleMinutes = trackedField('sampleMinutes', 'sampleMinutes', {numeric: true});
+    const periodHelp = make('p', say('oshaPeriodHelp'), 'muted oh-substance');
+    const updateLimitPeriod = () => {
+      const fixed = row.scheme === 'osha' && row.limitKind === 'twa';
+      const input = limitMinutes.lastElementChild;
+      limitMinutes.hidden = row.limitKind === 'ceiling';
+      input.readOnly = fixed;
+      periodHelp.hidden = !fixed;
+      if (fixed) row.limitMinutes = input.value = '480';
+    };
+    const fractionFields = (key, label) => {
+      const detail = trackedField(key + 'Detail', 'fractionDetail');
+      detail.hidden = row[key] !== 'other';
+      return [trackedField(key, label, {choices: copy.fractions, after: value => { detail.hidden = value !== 'other'; }}), detail];
+    };
+    const measuredField = trackedField('measured', 'measured', {numeric: true});
+    const censored = value => ['belowLod', 'belowLoq'].includes(value);
+    measuredField.hidden = censored(row.quantitation);
     jurisdictionField.hidden = row.scheme !== 'other';
-    limitMinutes.hidden = row.limitKind === 'ceiling';
     sampleMinutes.hidden = row.sampleKind === 'ceiling';
+    updateLimitPeriod();
     limitGrid.append(
       trackedField('scheme', 'scheme', {choices: copy.schemes, after: value => {
         jurisdictionField.hidden = value !== 'other';
-        sourceField.firstElementChild.textContent = say(value === 'iran' ? 'iranUrl' : 'url');
+        sourceField.firstElementChild.textContent = say(sourceLabel(value));
+        updateLimitPeriod();
       }}),
       jurisdictionField, trackedField('reference'), trackedField('edition'), sourceField,
       trackedField('limit', 'limit', {numeric: true}), trackedField('limitUnit', 'unit', {choices: unitLabels}),
-      trackedField('limitKind', 'limitKind', {choices: copy.kinds, after: value => { limitMinutes.hidden = value === 'ceiling'; }}), limitMinutes
+      trackedField('limitKind', 'limitKind', {choices: copy.kinds, after: updateLimitPeriod}), limitMinutes, periodHelp,
+      ...fractionFields('limitFraction', 'limitFraction')
     );
     sampleGrid.append(
-      trackedField('measured', 'measured', {numeric: true}), trackedField('sampleUnit', 'unit', {choices: unitLabels}),
+      trackedField('quantitation', 'quantitation', {choices: copy.quantitationTypes, after: value => {
+        measuredField.hidden = censored(value);
+      }}), measuredField, trackedField('sampleUnit', 'unit', {choices: unitLabels}),
       trackedField('sampleType', 'sampleType', {choices: copy.sampleTypes}),
       trackedField('sampleKind', 'sampleKind', {choices: copy.kinds, after: value => { sampleMinutes.hidden = value === 'ceiling'; }}),
-      sampleMinutes, trackedField('sampleReference'), trackedField('sampleWindow')
+      sampleMinutes, ...fractionFields('sampleFraction', 'sampleFraction'),
+      trackedField('sampleReference'), trackedField('sampleMethod'), trackedField('sampleWindow'),
+      trackedField('lod', 'lod', {numeric: true}), trackedField('loq', 'loq', {numeric: true}),
+      trackedField('uncertainty', 'uncertainty', {numeric: true}), trackedField('uncertaintyBasis')
     );
     limitGroup.append(limitGrid);
     sampleGroup.append(sampleGrid);
@@ -542,7 +630,18 @@
   function comparisonText(row, result, language) {
     if (result.reason) return `${say('noComparison', language)} · ${translate(copy.reasons[result.reason], language)}`;
     const unit = unitLabels[row.limitUnit];
-    return `${say(result.band, language)} · ${metricFor(row, result, language)} · ${number(result.measured, language)} ${unit} / ${number(result.limit, language)} ${unit} = ${number(result.ratio, language)}`;
+    const label = result.uncertaintyRange?.overlap ? 'pointEstimate' : result.band;
+    return `${say(label, language)} · ${metricFor(row, result, language)} · ${number(result.measured, language)} ${unit} / ${number(result.limit, language)} ${unit} = ${number(result.ratio, language)}`;
+  }
+
+  function uncertaintyText(result, language) {
+    if (result.reason) return '';
+    const range = result.uncertaintyRange;
+    if (!range) return say('uncertaintyUnavailable', language);
+    return [
+      `${say('uncertaintyRange', language)} · ${number(range.lower, language)}–${number(range.upper, language)}`,
+      range.overlap && say('uncertaintyOverlap', language)
+    ].filter(Boolean).join(' · ');
   }
 
   function combinedText(result, language) {
@@ -567,12 +666,22 @@
       const source = [copy.schemes[row.scheme] && translate(copy.schemes[row.scheme], language),
         jurisdictionFor(row, language), text(row.reference), text(row.edition), safeLink(row.url)].filter(Boolean);
       if (source.length) lines.push(`${say('reference', language)} · ${source.join(' · ')}`);
-      const sample = [text(row.sampleReference), text(row.sampleWindow)].filter(Boolean);
-      if (sample.length) lines.push(`${say('sampleReference', language)} · ${sample.join(' · ')}`);
+      for (const [key, choices] of [['limitFraction', copy.fractions], ['sampleFraction', copy.fractions],
+        ['quantitation', copy.quantitationTypes]]) {
+        if (Object.hasOwn(choices, row[key])) {
+          const detail = row[key] === 'other' ? text(row[key + 'Detail']) : '';
+          lines.push([say(key, language), translate(choices[row[key]], language), detail].filter(Boolean).join(' · '));
+        }
+      }
+      for (const key of ['sampleReference', 'sampleMethod', 'sampleWindow', 'lod', 'loq', 'uncertainty', 'uncertaintyBasis']) {
+        if (text(row[key])) lines.push(`${say(key, language)} · ${text(row[key])}`);
+      }
+      if (result && !result.reason) lines.push(uncertaintyText(result, language));
     });
     if (draft.mixture.enabled) {
       lines.push('', say('mixture', language),
         activeResult?.combined ? combinedText(activeResult.combined, language) : say('resultsPending', language));
+      if (activeResult?.combined && !activeResult.combined.reason) lines.push(say('combinedUncertainty', language));
       if (text(draft.mixture.target)) lines.push(`${say('target', language)} · ${text(draft.mixture.target)}`);
       if (text(draft.mixture.rationale)) lines.push(`${say('rationale', language)} · ${text(draft.mixture.rationale)}`);
     }
@@ -590,10 +699,11 @@
     }
     draft.rows.forEach((row, i) => {
       const result = activeResult.comparisons[i];
-      const card = make('div', '', `oh-result ${result.band === 'above' ? 'oh-over' : ''}`);
+      const card = make('div', '', `oh-result ${result.band === 'above' && !result.uncertaintyRange?.overlap ? 'oh-over' : ''}`);
       card.append(make('strong', text(row.chemical) || say('measurementTitle')),
         make('p', comparisonText(row, result, locale())));
       if (!result.reason) {
+        card.append(make('p', uncertaintyText(result, locale()), 'muted'));
         const source = [translate(copy.schemes[row.scheme]), jurisdictionFor(row, locale()), row.reference, row.edition].join(' · ');
         card.append(make('p', source, 'muted'));
         const url = safeLink(row.url) || sources[row.scheme];
@@ -603,8 +713,9 @@
     });
     if (activeResult.combined) {
       const result = activeResult.combined;
-      const card = make('div', '', `oh-result ${result.band === 'above' ? 'oh-over' : ''}`);
+      const card = make('div', '', `oh-result ${result.band === 'above' && !result.uncertaintyRange?.overlap ? 'oh-over' : ''}`);
       card.append(make('strong', say('mixture')), make('p', combinedText(result, locale())), link(say('method'), sources.mixtures));
+      if (!result.reason) card.append(make('p', say('combinedUncertainty'), 'muted'));
       resultArea.append(card);
     }
     resultArea.append(make('p', say('scope'), 'muted'));
