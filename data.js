@@ -81,8 +81,6 @@ const ui = {
   sdsMoreSources: ['Show {count} more source cards', 'نمایش {count} کارت منبع دیگر'],
   exposureLimits: ['Occupational exposure limits', 'حدود مواجههٔ شغلی'],
   exposureLimitsIntro: ['Check the applicable limit, averaging period and units for your jurisdiction. The limits below apply to exposure measurements, not the percentage in a mixture.', 'حد مجاز، بازهٔ زمانی و واحد معتبر محل کار را بررسی کنید. حدود زیر به اندازه‌گیری مواجهه مربوط‌اند؛ درصد ماده در مخلوط نشان‌دهندهٔ میزان مواجهه نیست.'],
-  exposureNoLimits: ['No limits with complete units were retrieved. Consult the supplier SDS and the applicable workplace authority.', 'حدی با واحد کامل دریافت نشد. به SDS تأمین‌کننده و مرجع معتبر محل کار رجوع کنید.'],
-  exposureUnclearLimits: ['Some records have incomplete or ambiguous units. Verify the original values before use.', 'واحد بعضی رکوردها ناقص یا مبهم است. مقادیر اصلی را پیش از استفاده بررسی کنید.'],
   exposurePpe: ['Routine controls and personal protection', 'کنترل‌های کار روزمره و حفاظت فردی'],
   exposurePpeNote: ['Select controls for the actual task, exposure assessment and product SDS. Review engineering controls before selecting PPE.', 'کنترل‌ها را بر پایهٔ فعالیت، ارزیابی مواجهه و SDS محصول انتخاب کنید. پیش از انتخاب تجهیزات حفاظت فردی، کنترل‌های مهندسی را بررسی کنید.'],
   exposureEmergency: ['Emergency and specialist respiratory references', 'منابع شرایط اضطراری و حفاظت تنفسی تخصصی'],
@@ -117,8 +115,42 @@ const ui = {
   miscible: ['Documented miscibility', 'امتزاج‌پذیری مستند'],
   soluble: ['Documented solubility', 'انحلال‌پذیری مستند'],
   unresolved: ['Compatibility undetermined', 'سازگاری نامشخص'],
-  unresolvedDetail: ['The pair was not resolved by the reviewed sources. Before deciding, verify the exact product identities and check Section 10 of both SDSs and NOAA CAMEO.', 'منابع بررسی‌شده برای این جفت نتیجه‌ای ارائه نکردند. پیش از تصمیم‌گیری، هویت دقیق محصولات، بخش ۱۰ هر دو برگهٔ ایمنی و NOAA CAMEO را بررسی کنید.'],
-  pairScope: ['Pair findings cover the cited substances and conditions. Evaluate the actual concentrations, product grades, temperature and additional ingredients before deciding on handling, storage or mixing. Solubility and miscibility describe physical properties only.', 'نتیجهٔ هر جفت به مواد و شرایط ذکرشده در منبع محدود است. برای تصمیم دربارهٔ کار با مواد، نگهداری یا اختلاط، غلظت واقعی، گرید محصول، دما و اجزای دیگر را بررسی کنید. انحلال‌پذیری و امتزاج‌پذیری ویژگی‌های فیزیکی‌اند.'],
+  unresolvedDetail: ['The reviewed evidence set has no result for this pair. Review each product SDS and authoritative reactivity sources before deciding whether the products can contact each other.', 'در مجموعهٔ شواهد بررسی‌شده برای این جفت نتیجه‌ای وجود ندارد. پیش از تصمیم دربارهٔ تماس مواد، SDS هر محصول و منابع معتبر واکنش‌پذیری را بررسی کنید.'],
+  unresolvedIdentity: ['At least one identity needs verification. Select the corresponding PubChem record or confirm the CAS from the exact product SDS.', 'هویت دست‌کم یکی از مواد به تأیید نیاز دارد. رکورد متناظر PubChem را انتخاب کنید یا CAS را از SDS همان محصول تأیید کنید.'],
+  unresolvedIdentityConflict: ['A selected PubChem record and the CAS match point to different identities. Resolve the discrepancy against the product SDS before interpreting the pair.', 'رکورد انتخاب‌شدهٔ PubChem و تطبیق CAS به هویت‌های متفاوتی اشاره دارند. پیش از استناد به نتیجه، این اختلاف را با SDS محصول بررسی کنید.'],
+  pairScope: ['Pair findings apply within the scope of the cited evidence. Check each supplier’s SDS for the actual product strength, grade, conditions and materials of construction. Solubility and miscibility describe physical properties.', 'نتیجهٔ هر جفت به دامنهٔ شواهد ذکرشده در منبع محدود است. غلظت واقعی، گرید، شرایط کار و جنس تجهیزات را با SDS تأمین‌کنندهٔ هر محصول بررسی کنید. انحلال‌پذیری و امتزاج‌پذیری ویژگی‌های فیزیکی‌اند.'],
+  pairMulti: ['Three or more materials are selected. Each finding covers one pair. Reactions involving multiple components, impurities or reaction products require a separate assessment.', 'سه ماده یا بیشتر انتخاب شده‌اند. هر نتیجه مربوط به یک جفت است. واکنش‌های چندجزئی، ناخالصی‌ها و محصولات واکنش به ارزیابی جداگانه نیاز دارند.'],
+  pairContextTitle: ['Workplace conditions', 'شرایط کار'],
+  pairContextHelp: ['Record the conditions for your qualitative review. Use them to check whether the cited evidence applies to your products and task.', 'شرایط را برای بازبینی کیفی ثبت کنید و بررسی کنید که شواهد ذکرشده دربارهٔ محصولات و فعالیت شما کاربرد دارند.'],
+  pairScenarioLabel: ['Use scenario', 'سناریوی کار'],
+  pairScenarioUnset: ['Select a scenario', 'انتخاب سناریو'],
+  pairScenarioStorage: ['Storage and segregation', 'نگهداری و جداسازی'],
+  pairScenarioRelease: ['Spill or accidental release', 'نشت یا رهایش ناخواسته'],
+  pairScenarioProcess: ['Handling and process', 'کار با ماده و فرایند'],
+  pairStorageGuide: ['Check SDS Sections 7 and 10 for segregation, storage conditions and container materials. Include the products or residues that could share secondary containment.', 'جداسازی، شرایط نگهداری و جنس ظرف را در بخش‌های ۷ و ۱۰ SDS بررسی کنید. محصولات یا بقایایی را هم در نظر بگیرید که ممکن است در محفظهٔ ثانویهٔ مشترک جمع شوند.'],
+  pairReleaseGuide: ['Review SDS Sections 6 and 10 and the site emergency plan. Consider materials already present in the area and substances that could reach the same drain or containment.', 'بخش‌های ۶ و ۱۰ SDS و طرح واکنش اضطراری محل را بررسی کنید. مواد موجود در محل و موادی را در نظر بگیرید که ممکن است به مسیر تخلیه یا محفظهٔ مشترک برسند.'],
+  pairProcessGuide: ['Review SDS Sections 7 and 10 for normal and upset conditions. Include changes in temperature, pressure, product strength and materials in contact with the process.', 'شرایط عادی و شرایط اختلال فرایند را با بخش‌های ۷ و ۱۰ SDS بررسی کنید. تغییرات دما، فشار، غلظت محصول و مواد در تماس با فرایند را در نظر بگیرید.'],
+  pairTemperature: ['Temperature and unit', 'دما و واحد'],
+  pairConditions: ['Other conditions', 'سایر شرایط'],
+  pairConditionsHint: ['Product grade, concentration, pressure, or duration of contact', 'گرید یا غلظت محصول، فشار یا مدت تماس'],
+  pairContainer: ['Container or equipment material', 'جنس ظرف یا تجهیزات'],
+  pairContextMissing: ['No workplace conditions recorded.', 'شرایط کار ثبت نشده است.'],
+  pairIdentityTitle: ['Verify a manually entered CAS', 'تأیید CAS واردشده به‌صورت دستی'],
+  pairIdentityConfirm: ['The SDS for {name} identifies this component as CAS {cas}.', 'در SDS محصول «{name}»، شمارهٔ CAS این جزء {cas} است.'],
+  pairIdentitySdsNeeded: ['Add the exact supplier SDS to verify the identity of {name}.', 'برای تأیید هویت «{name}»، SDS همان محصول را ثبت کنید.'],
+  pairSdsIdentityLink: ['Product SDS record · {name}', 'رکورد SDS محصول · {name}'],
+  pairIdentityVerified: ['CAS {cas} confirmed against the product SDS by the user', 'شمارهٔ CAS {cas} را کاربر با SDS محصول تطبیق داده است'],
+  pairEvidenceScope: ['Evidence scope', 'دامنهٔ شواهد'],
+  pairBasisClass: ['Published guidance for a substance and a chemical group. Verify that both products fit the described groups.', 'راهنمای منتشرشده برای یک ماده و یک گروه شیمیایی. بررسی کنید که هر دو محصول در گروه‌های ذکرشده قرار می‌گیرند.'],
+  pairBasisBleach: ['Published guidance for hypochlorite-based disinfectants. Check the formulation on the product SDS.', 'راهنمای منتشرشده برای ضدعفونی‌کننده‌های هیپوکلریتی. فرمولاسیون را با SDS محصول بررسی کنید.'],
+  pairBasisHousehold: ['Published incompatibility for sodium hypochlorite household bleach. Product formulation and operating conditions vary.', 'ناسازگاری گزارش‌شده برای سفیدکنندهٔ خانگی هیپوکلریت سدیم. فرمولاسیون محصول و شرایط کار می‌توانند متفاوت باشند.'],
+  pairBasisSubstance: ['Published incompatibility for the named substances. Verify form, product grade and contact conditions.', 'ناسازگاری گزارش‌شده برای مواد ذکرشده. شکل ماده، گرید محصول و شرایط تماس را بررسی کنید.'],
+  pairBasisDissolving: ['Published evidence concerns solid sodium hydroxide dissolving in water.', 'این شواهد به انحلال سدیم هیدروکسید جامد در آب مربوط‌اند.'],
+  pairBasisPhysical: ['Physical-property data. Review the product SDS for handling and reactivity hazards.', 'دادهٔ خواص فیزیکی. خطرهای کار با ماده و واکنش‌پذیری را در SDS محصول بررسی کنید.'],
+  pairRegulationLink: ['REACH SDS requirements · Sections 6, 7 and 10', 'الزامات SDS در مقررات REACH · بخش‌های ۶، ۷ و ۱۰'],
+  pairGuideLink: ['NOAA CAMEO · pair predictions', 'NOAA CAMEO · بررسی جفت‌ها'],
+  section6: ['Section 6 · {name}', 'بخش ۶ · {name}'],
+  section7: ['Section 7 · {name}', 'بخش ۷ · {name}'],
   section10: ['Section 10 · {name}', 'بخش ۱۰ · {name}'],
   sdsRules: ['SDS format · REACH', 'ساختار SDS در REACH'],
   pickerTitle: ['Find a chemical', 'انتخاب مادهٔ شیمیایی'],
@@ -191,76 +223,64 @@ const hazards = {
 const reviewedAcidCids = [176, 311, 313, 944, 1004, 1118];
 const pairRules = [
   {
-    first: [23665760, 24504], second: reviewedAcidCids, status: 'incompatible',
+    first: [23665760, 24504], second: reviewedAcidCids, status: 'incompatible', scope: 'pairBasisBleach',
     description: ['Keep hypochlorite products away from acids. Mixing can create a serious inhalation hazard. Follow Section 10 of both product SDSs.', 'محصولات هیپوکلریتی را از اسیدها جدا نگه دارید. اختلاط می‌تواند خطر جدی استنشاقی ایجاد کند. بخش ۱۰ برگهٔ ایمنی هر دو محصول را رعایت کنید.'],
     source: 'CDC', url: 'https://www.cdc.gov/healthcare-associated-infections/hcp/cleaning-global/supplies-and-equipment.html'
   },
   {
-    first: [23665760, 24504], second: [222], status: 'incompatible',
+    first: [23665760, 24504], second: [222], status: 'incompatible', scope: 'pairBasisBleach',
     description: ['Keep hypochlorite products away from ammonia and ammonia-based cleaners. Mixing can result in hazardous airborne exposure.', 'محصولات هیپوکلریتی را از آمونیاک و پاک‌کننده‌های حاوی آن جدا نگه دارید. اختلاط ممکن است باعث مواجههٔ خطرناک از راه تنفس شود.'],
     source: 'CDC', url: 'https://www.cdc.gov/healthcare-associated-infections/hcp/cleaning-global/supplies-and-equipment.html'
   },
   {
-    first: [23665760], second: [784], status: 'incompatible',
+    first: [23665760], second: [784], status: 'incompatible', scope: 'pairBasisHousehold',
     description: ['CDC lists hydrogen peroxide among materials incompatible with sodium hypochlorite bleach. Avoid mixing these products because the reaction can be vigorous.', 'CDC هیدروژن پراکسید را با سفیدکنندهٔ هیپوکلریت سدیم ناسازگار می‌داند. از اختلاط این محصولات خودداری کنید، چون واکنش ممکن است شدید باشد.'],
     source: 'CDC · Table 11', url: 'https://www.cdc.gov/MMWR/preview/mmwrhtml/su6101a1.htm#tab11'
   },
   {
-    first: [14798], second: reviewedAcidCids, status: 'incompatible',
+    first: [14798], second: reviewedAcidCids, status: 'incompatible', scope: 'pairBasisClass',
     description: ['NIOSH lists acids as incompatible with sodium hydroxide. Contact can release substantial heat. Follow both product SDSs when assessing segregation.', 'NIOSH اسیدها را با سدیم هیدروکسید ناسازگار می‌داند. تماس می‌تواند گرمای قابل‌توجهی آزاد کند. برای تصمیم دربارهٔ جداسازی، SDS هر دو محصول را بررسی کنید.'],
     source: 'NIOSH', url: 'https://www.cdc.gov/niosh/npg/npgd0565.html'
   },
   {
-    first: [14798], second: [5359268], status: 'incompatible',
+    first: [14798], second: [5359268], status: 'incompatible', scope: 'pairBasisSubstance',
     description: ['NIOSH lists aluminum as incompatible with sodium hydroxide. Verify container and equipment materials against the product SDS.', 'NIOSH آلومینیوم را با سدیم هیدروکسید ناسازگار می‌داند. جنس ظرف و تجهیزات را با SDS محصول تطبیق دهید.'],
     source: 'NIOSH', url: 'https://www.cdc.gov/niosh/npg/npgd0565.html'
   },
   {
-    first: [516892], second: reviewedAcidCids, status: 'incompatible',
+    first: [516892], second: reviewedAcidCids, status: 'incompatible', scope: 'pairBasisClass',
     description: ['CAMEO lists acids as incompatible with sodium bicarbonate. Gas release can raise pressure in a closed container.', 'CAMEO اسیدها را با سدیم بی‌کربنات ناسازگار می‌داند. آزاد شدن گاز می‌تواند فشار ظرف بسته را بالا ببرد.'],
     source: 'NOAA CAMEO', url: 'https://cameochemicals.noaa.gov/chemical/21013'
   },
   {
-    first: [14798], second: [962], status: 'reactive',
+    first: [14798], second: [962], status: 'reactive', scope: 'pairBasisDissolving',
     description: ['Dissolving solid sodium hydroxide in water can release substantial heat and cause splashing. Review the actual product form and its SDS before dilution.', 'حل شدن سدیم هیدروکسید جامد در آب می‌تواند گرمای قابل‌توجه و خطر پاشش ایجاد کند. پیش از رقیق‌سازی، شکل واقعی محصول و SDS آن را بررسی کنید.'],
     source: 'ATSDR', url: 'https://wwwn.cdc.gov/TSP/MMG/MMGDetails.aspx?mmgid=246&toxid=45'
   },
   {
-    first: [5234], second: [962], status: 'soluble',
+    first: [5234], second: [962], status: 'soluble', scope: 'pairBasisPhysical',
     description: ['PubChem documents the solubility of sodium chloride in water. This evidence addresses dissolution only.', 'PubChem انحلال‌پذیری سدیم کلرید در آب را ثبت کرده است. این شواهد فقط به انحلال مربوط است.'],
     source: 'PubChem', url: 'https://pubchem.ncbi.nlm.nih.gov/compound/5234#section=Solubility'
   },
   {
-    first: [180], second: [962], status: 'miscible',
+    first: [180], second: [962], status: 'miscible', scope: 'pairBasisPhysical',
     description: ['ATSDR reports that acetone is miscible with water. The mixture’s fire hazard requires separate assessment.', 'ATSDR امتزاج‌پذیری استون با آب را گزارش کرده است. خطر حریق مخلوط به ارزیابی جداگانه نیاز دارد.'],
     source: 'ATSDR', url: 'https://www.atsdr.cdc.gov/toxprofiles/tp21.pdf'
   },
   {
-    first: [3776], second: [962], status: 'miscible',
+    first: [3776], second: [962], status: 'miscible', scope: 'pairBasisPhysical',
     description: ['NIOSH lists isopropanol as miscible in water. The mixture’s fire hazard requires separate assessment.', 'NIOSH امتزاج‌پذیری ایزوپروپانول در آب را ثبت کرده است. خطر حریق مخلوط به ارزیابی جداگانه نیاز دارد.'],
     source: 'NIOSH', url: 'https://www.cdc.gov/niosh/npg/npgd0359.html'
   },
   {
-    first: [702], second: [962], status: 'miscible',
+    first: [702], second: [962], status: 'miscible', scope: 'pairBasisPhysical',
     description: ['NIOSH lists ethanol as miscible in water. The mixture’s fire hazard requires separate assessment.', 'NIOSH امتزاج‌پذیری اتانول در آب را ثبت کرده است. خطر حریق مخلوط به ارزیابی جداگانه نیاز دارد.'],
     source: 'NIOSH', url: 'https://www.cdc.gov/niosh/npg/npgd0262.html'
   },
   {
-    first: [753], second: [962], status: 'miscible',
+    first: [753], second: [962], status: 'miscible', scope: 'pairBasisPhysical',
     description: ['PubChem reports that glycerol is miscible with water. This evidence describes a physical property.', 'PubChem امتزاج‌پذیری گلیسرول با آب را گزارش کرده است. این داده فقط یک ویژگی فیزیکی را توصیف می‌کند.'],
     source: 'PubChem', url: 'https://pubchem.ncbi.nlm.nih.gov/compound/753#section=Solubility'
   }
 ];
 
-function pairFindings(chemicals) {
-  const findings = [];
-  chemicals.forEach((a, index) => {
-    for (const b of chemicals.slice(index + 1)) {
-      const evidence = pairRules.find(({first, second}) =>
-        (first.includes(a.cid) && second.includes(b.cid)) || (first.includes(b.cid) && second.includes(a.cid)));
-      findings.push({a, b, status: evidence?.status || 'unresolved', evidence: evidence || null});
-    }
-  });
-  const priority = {incompatible: 0, reactive: 1, miscible: 2, soluble: 2, unresolved: 3};
-  return findings.sort((a, b) => priority[a.status] - priority[b.status]);
-}

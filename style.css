@@ -184,8 +184,12 @@ summary { font-weight: 740; }
 .exposure-value { min-width: 0; border: 1px solid var(--line); border-inline-start: 3px solid #80ac96; border-radius: 8px; padding: .45rem .6rem; background: #f8fbf8; }
 .exposure-value .muted, .exposure-label { font-size: .82rem; }
 .exposure-authority { font-size: .9rem; font-weight: 730; }
+.exposure-type { font-size: .88rem; font-weight: 725; color: var(--green); }
 .exposure-amount { margin-block: .1rem; font-size: 1.03rem; font-weight: 750; }
 .exposure-value a { display: inline-block; font-size: .86rem; }
+.exposure-skin { margin-block: .28rem; padding: .18rem .34rem; border-inline-start: 2px solid #a87b1c; background: #fff3d4; color: #694605; font-size: .81rem; }
+.exposure-original { margin-block-start: .4rem; border-top: 1px solid var(--line); padding-block-start: .35rem; font-size: .82rem; }
+.exposure-original p { margin-block: .2rem; }
 .exposure-disclosure > p { margin-block-start: .4rem; }
 .sds-more > .annotation { margin-inline: .4rem; }
 .pairs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-block-start: .7rem; }
@@ -256,3 +260,11 @@ div.rule-control { display: flex; align-items: flex-start; justify-content: spac
 .report-pairs .pair-flag { color: var(--red); }
 .record-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-start: .75rem; }
 .record-actions .button:disabled { opacity: .55; cursor: default; }
+.science-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; margin-block: .6rem; }
+.science-fields label, #hazard-evidence > label { display: grid; gap: .25rem; align-content: start; font-size: .85rem; }
+#hazard-evidence > label + label { margin-block-start: .55rem; }
+.classification-evidence { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; }
+.documented-findings strong { display: inline; }
+.sds-content > .muted:last-of-type { margin-block-end: .5rem; }
+#work-exposure { margin-block-start: 1rem; scroll-margin-block-start: 1rem; }
+.oel-source-record + .oel-source-record { padding-block-start: .55rem; margin-block-start: .55rem; border-block-start: 1px solid var(--line); }

@@ -6,13 +6,17 @@
   <meta name="theme-color" content="#073b37">
   <meta name="description" content="Chemical Project · Mixture screening, chemical reference, and pairwise compatibility.">
   <title>پروژهٔ شیمی · میز کار ایمنی مواد</title>
-  
-  <link rel="stylesheet" href="./style.css?v=20261128.1">
-  <script defer src="./screen.js?v=20261128.1"></script>
-  <script defer src="./data.js?v=20261128.1"></script>
-  <script defer src="./pubchem.js?v=20261128.1"></script>
-  <script defer src="./records.js?v=20261128.1"></script>
-  <script defer src="./app.js?v=20261128.1"></script>
+  <link rel="stylesheet" href="./style.css?v=20261203.2">
+  <link rel="stylesheet" href="./exposure.css?v=20261203.2">
+  <link rel="stylesheet" href="./pairs.css?v=20261203.2">
+  <script defer src="./screen.js?v=20261203.2"></script>
+  <script defer src="./data.js?v=20261203.2"></script>
+  <script defer src="./pubchem.js?v=20261203.2"></script>
+  <script defer src="./records.js?v=20261203.2"></script>
+  <script defer src="./oel.js?v=20261203.2"></script>
+  <script defer src="./pairs.js?v=20261203.2"></script>
+  <script defer src="./exposure.js?v=20261203.2"></script>
+  <script defer src="./app.js?v=20261203.2"></script>
 </head>
 <body>
 <a class="skip" href="#builder" data-t="skip"></a>
@@ -21,6 +25,7 @@
     <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">⚗</span><span data-t="brand"></span></a>
     <nav aria-label="Navigation" id="nav">
       <a href="#builder" data-t="navMix"></a>
+      <a href="#work-exposure" data-t="navExposure"></a>
       <a href="#sds" data-t="navSds"></a>
       <a href="#pairs" data-t="navPairs"></a>
     </nav>
@@ -60,8 +65,32 @@
         <details class="calc-options" id="calc-options">
           <summary data-t="calcOptions"></summary>
           <p class="muted" data-t="calcExplain"></p>
+          <p class="muted" data-t="registryScope"></p>
+          <div class="science-fields">
+            <label><span data-t="phaseLabel"></span><select id="mixture-phase">
+              <option value="" data-t="unknown"></option><option value="aqueous" data-t="phaseAqueous"></option>
+              <option value="otherMass" data-t="phaseMass"></option><option value="gas" data-t="phaseGas"></option>
+            </select></label>
+            <label id="ph-field" hidden><span data-t="phLabel"></span><input id="mixture-ph" inputmode="decimal" maxlength="24"></label>
+            <label id="reserve-field" hidden><span data-t="reserveLabel"></span><select id="mixture-reserve">
+              <option value="" data-t="unknown"></option><option value="reviewed" data-t="reserveReviewed"></option>
+              <option value="relevant" data-t="reserveRelevant"></option>
+            </select></label>
+            <label><span data-t="methodLabel"></span><select id="mixture-method">
+              <option value="" data-t="unknown"></option><option value="additive" data-t="methodAdditive"></option>
+              <option value="other" data-t="methodOther"></option>
+            </select></label>
+          </div>
+          <p id="demo-scope" class="note" data-t="demoScope" hidden></p>
           <div id="classifications"></div>
           <label class="check"><input type="checkbox" id="additive"><span data-t="confirm"></span></label>
+        </details>
+        <details id="hazard-evidence" class="calc-options">
+          <summary data-t="evidenceTitle"></summary>
+          <p class="muted" data-t="evidenceHint"></p>
+          <div id="hazard-fields" class="science-fields"></div>
+          <label><span data-t="evidenceSource"></span><input id="hazard-source" type="url" inputmode="url" dir="ltr"></label>
+          <label><span data-t="evidenceRevision"></span><input id="hazard-revision" type="date" dir="ltr"></label>
         </details>
         <div class="actions"><button class="button primary" type="submit" data-t="screen"></button><button id="reset" class="button quiet" type="button" data-t="reset"></button></div>
         <p id="error" class="error" role="alert" hidden></p>
@@ -82,6 +111,8 @@
       <p id="record-status" role="status"></p>
     </section>
   </div>
+
+  <section id="work-exposure" class="panel" aria-labelledby="work-exposure-title"></section>
 
   <section id="sds" class="panel reference" aria-labelledby="sds-title">
     <div class="panel-heading"><div><h2 id="sds-title" tabindex="-1" data-t="sdsTitle"></h2><p class="muted" data-t="sdsIntro"></p></div><button class="button quiet" id="lookup" type="button" data-t="lookup"></button></div>
